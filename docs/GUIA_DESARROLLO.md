@@ -1,0 +1,68 @@
+# Guía de desarrollo – ONG Finder
+
+## 1. Entorno
+```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env               # rellenar DATABASE_URL
+python main.py
+```
+Usa siempre el entorno virtual y, si añades una librería, apúntala en `requirements.txt`.
+
+## 2. Arquitectura: quién hace qué
+La regla principal es que **la UI no habla con la BD ni con ficheros directamente**.
+
+```
+ui/  ──►  db/repository.py  ──►  PostgreSQL
+ │
+ └──►  loaders/  (CSV, JSON, XML → objetos Ong)
+ └──►  services/ (geocodificación, IA)
+ └──►  bots/     (Playwright)
+```
+- `models.py`: la dataclass `Ong`, el formato común que usa todo el proyecto.
+- `loaders/`: leen cada formato y lo convierten a `Ong`. Los alias de campos están en `loaders/base.py`.
+- `db/`: conexión, `schema.sql` y las consultas en `repository.py`.
+- `ui/`: ventanas y mapa. Solo muestra datos y recoge acciones del usuario.
+- `services/` y `bots/`: lógica externa (APIs, web scraping) sin código de interfaz.
+
+## 3. Orden recomendado de trabajo
+1. **Datos y BD.** Ampliar los ficheros de `data/` o conseguir los reales de la asignatura. Ajustar `schema.sql` y `models.py` a los campos que pida el enunciado. Cada cambio de esquema hay que avisarlo al equipo, porque la BD es compartida.
+2. **Loaders.** Añadir los alias que falten. Si un fichero tiene otra estructura (por ejemplo XML con atributos o anidado), tocar solo su loader. Añadir un test por cada caso nuevo en `tests/`.
+3. **Búsqueda.** Probar en `repository.search` los filtros de ámbito, texto y radio. Si la BD crece, valorar un índice en `(lat, lon)` o PostGIS.
+4. **Interfaz.** Mejorar la tabla, la ficha de detalle de una ONG y la selección de ámbitos. Al seleccionar una fila se puede centrar el mapa en esa ONG.
+5. **Geolocalización inversa.** Al hacer clic en el mapa, llamar a `services/geocoding.reverse_geocode` y mostrar municipio y dirección. Después, `bots/reverse_geocode_bot.py` con Playwright como alternativa o ampliación.
+6. **IA.** Implementar `services/ai_client.py`: dado un ámbito, pedir a la API una descripción. Poner la clave en `.env`.
+
+## 4. Convenciones
+- Los nombres de campos van en español y en minúscula, como en `Ong`.
+- Las llamadas lentas (red, BD, IA, bot) no deben bloquear la ventana. Cuando las uséis desde la UI, ejecutadlas en un `QThread` o `QRunnable`.
+- Nominatim permite como máximo 1 petición por segundo y exige un `User-Agent`.
+- Los errores se capturan en la UI y se muestran con un `QMessageBox`, como ya hace `main_window.py`.
+- Los tests de loaders y de lógica no deben necesitar BD ni red.
+
+## 5. Trabajo en equipo con git
+- No hacer commit directo a `main`. Cada tarea va en su rama: `git checkout -b feature/bot-geolocalizacion`.
+- Antes de empezar: `git pull`. Para integrar: Pull Request y que otro lo revise.
+- Commits pequeños y con mensaje claro.
+- Repartir por módulos para evitar conflictos: por ejemplo, una persona en loaders, otra en UI y otra en bot e IA.
+- **Nunca** subir `.env`, claves ni contraseñas. Si se sube una por error, hay que rotarla.
+
+## 6. Distribución (cuando funcione)
+Para generar un ejecutable por sistema operativo se puede usar PyInstaller:
+```bash
+pip install pyinstaller
+pyinstaller --noconfirm --windowed --name ONGFinder main.py --paths src
+```
+Hay que compilar en cada sistema operativo, porque no se puede generar el de Windows desde macOS. El `.env` no se incluye en el ejecutable y debe colocarse junto a él.
+
+## 7. Lista de tareas inicial
+- [ ] Conseguir los datasets reales (CSV, JSON y XML) y adaptar los loaders
+- [ ] Definir los ámbitos oficiales de las ONG
+- [ ] Ficha de detalle de cada ONG
+- [ ] Reverse geocoding al hacer clic en el mapa
+- [ ] Bot con Playwright
+- [ ] Integración con la API de IA
+- [ ] Hilos para las operaciones lentas
+- [ ] Tests de `repository` con una BD de pruebas
+- [ ] Empaquetado con PyInstaller
