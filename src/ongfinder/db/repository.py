@@ -2,7 +2,7 @@ from ongfinder.db.connection import get_conn
 from ongfinder.models import Ong
 
 _FIELDS = ("nombre", "ambito", "descripcion", "direccion", "municipio",
-           "provincia", "lat", "lon", "web", "fuente")
+           "provincia", "codigo_postal", "lat", "lon", "web", "fuente")
 
 
 def upsert_many(ongs: list[Ong]) -> int:
@@ -24,10 +24,22 @@ def list_ambitos() -> list[str]:
     return [r["ambito"] for r in rows]
 
 
+def clear() -> None:
+    """Vacía el almacén de datos (borra todas las ONG)."""
+    with get_conn() as conn:
+        conn.execute("TRUNCATE ong RESTART IDENTITY")
+
+
+def count() -> int:
+    with get_conn() as conn:
+        return conn.execute("SELECT count(*) AS n FROM ong").fetchone()["n"]
+
+
 def search(ambito: str | None = None, texto: str | None = None,
            centro: tuple[float, float] | None = None,
-           radio_km: float | None = None) -> list[Ong]:
-    """Busca ONG por ámbito, texto libre y/o radio (km) alrededor de un punto."""
+           radio_km: float | None = None, localidad: str | None = None,
+           codigo_postal: str | None = None, provincia: str | None = None) -> list[Ong]:
+    """Busca ONG por ámbito, texto libre, localidad, código postal, provincia y/o radio (km)."""
     params: dict = {}
     where = []
     if ambito:
@@ -36,6 +48,15 @@ def search(ambito: str | None = None, texto: str | None = None,
     if texto:
         where.append("(nombre ILIKE %(t)s OR descripcion ILIKE %(t)s OR municipio ILIKE %(t)s)")
         params["t"] = f"%{texto}%"
+    if localidad:
+        where.append("municipio ILIKE %(loc)s")
+        params["loc"] = f"%{localidad}%"
+    if codigo_postal:
+        where.append("codigo_postal LIKE %(cp)s")
+        params["cp"] = f"{codigo_postal}%"
+    if provincia:
+        where.append("provincia ILIKE %(prov)s")
+        params["prov"] = f"%{provincia}%"
 
     dist = "NULL::float"
     if centro:

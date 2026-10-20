@@ -13,3 +13,4 @@ CREATE TABLE IF NOT EXISTS ong (
     UNIQUE (nombre, municipio)
 );
 CREATE INDEX IF NOT EXISTS idx_ong_ambito ON ong (ambito);
+ALTER TABLE ong ADD COLUMN IF NOT EXISTS codigo_postal TEXT NOT NULL DEFAULT '';

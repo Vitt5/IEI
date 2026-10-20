@@ -5,11 +5,13 @@ from ongfinder.models import Ong
 # Alias de columnas/campos de las distintas fuentes -> campo normalizado
 ALIASES = {
     "name": "nombre", "nombre": "nombre",
-    "ambito": "ambito", "sector": "ambito", "category": "ambito",
+    "ambito": "ambito", "tipo": "ambito", "sector": "ambito", "category": "ambito",
     "descripcion": "descripcion", "description": "descripcion",
     "direccion": "direccion", "address": "direccion",
     "municipio": "municipio", "city": "municipio", "localidad": "municipio",
     "provincia": "provincia", "province": "provincia",
+    "codigo_postal": "codigo_postal", "cp": "codigo_postal", "cod_postal": "codigo_postal",
+    "postal_code": "codigo_postal", "zip": "codigo_postal",
     "lat": "lat", "latitud": "lat", "latitude": "lat",
     "lon": "lon", "lng": "lon", "longitud": "lon", "longitude": "lon",
     "web": "web", "url": "web", "website": "web",
@@ -31,6 +33,8 @@ def normalize(raw: dict, fuente: str) -> Ong | None:
             data[field] = str(v).strip()
     if not data.get("nombre") or not data.get("ambito"):
         return None
+    if data.get("codigo_postal", "").isdigit():
+        data["codigo_postal"] = data["codigo_postal"].zfill(5)  # 3001 -> 03001
     data["lat"] = _to_float(data.get("lat"))
     data["lon"] = _to_float(data.get("lon"))
     return Ong(fuente=fuente, **data)
