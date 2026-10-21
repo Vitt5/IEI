@@ -35,8 +35,9 @@ def list_ambitos() -> list[str]:
 
 def search(ambito: str | None = None, texto: str | None = None,
            centro: tuple[float, float] | None = None,
-           radio_km: float | None = None) -> list[Ong]:
-    """Busca ONG por ámbito, texto libre y/o radio (km) alrededor de un punto."""
+           radio_km: float | None = None, localidad: str | None = None,
+           codigo_postal: str | None = None, provincia: str | None = None) -> list[Ong]:
+    """Busca por ámbito, texto libre, localidad, código postal, provincia y/o radio (km)."""
     params: dict = {}
     where = []
     if ambito:
@@ -45,6 +46,15 @@ def search(ambito: str | None = None, texto: str | None = None,
     if texto:
         where.append("(e.nombre ILIKE %(t)s OR e.descripcion ILIKE %(t)s OR l.nombre ILIKE %(t)s)")
         params["t"] = f"%{texto}%"
+    if localidad:
+        where.append("l.nombre ILIKE %(loc)s")
+        params["loc"] = f"%{localidad}%"
+    if codigo_postal:
+        where.append("e.codigo_postal LIKE %(cp)s")
+        params["cp"] = f"{codigo_postal}%"
+    if provincia:
+        where.append("p.nombre ILIKE %(prov)s")
+        params["prov"] = f"%{provincia}%"
 
     dist = "NULL::float"
     if centro:
@@ -76,8 +86,9 @@ def search(ambito: str | None = None, texto: str | None = None,
 def buscar(localidad: str | None = None, codigo_postal: str | None = None,
            provincia: str | None = None, ambito: str | None = None,
            limit: int = 100, offset: int = 0) -> list[Ong]:
-    """Búsqueda del formulario: filtros opcionales combinados con AND."""
-    raise NotImplementedError("Pendiente")
+    """Búsqueda del formulario (API): filtros opcionales combinados con AND."""
+    return search(ambito, None, localidad=localidad, codigo_postal=codigo_postal,
+                  provincia=provincia)[offset:offset + limit]
 
 
 def buscar_en_zona(min_lat: float, min_lon: float, max_lat: float, max_lon: float,
@@ -86,6 +97,14 @@ def buscar_en_zona(min_lat: float, min_lon: float, max_lat: float, max_lon: floa
     raise NotImplementedError("Pendiente")
 
 
+def count() -> int:
+    with get_conn() as conn:
+        return conn.execute("SELECT count(*) AS n FROM entidad").fetchone()["n"]
+
+
 def vaciar_almacen() -> int:
     """Borra entidad, localidad y provincia. Devuelve el nº de entidades borradas."""
-    raise NotImplementedError("Pendiente")
+    n = count()
+    with get_conn() as conn:
+        conn.execute("TRUNCATE entidad, localidad, provincia RESTART IDENTITY")
+    return n

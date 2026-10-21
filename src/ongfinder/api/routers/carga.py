@@ -17,7 +17,7 @@ def listar_fuentes():
 @router.post("/carga", response_model=InformeCarga,
              summary="Carga las fuentes elegidas en el almacén y devuelve el informe ETL")
 def cargar(peticion: CargaIn):
-    # TODO: services.carga.cargar_fuentes(peticion.fuentes)
+    # TODO: services.carga.cargar_fuente(nombre) por cada fuente de la petición
     raise PENDIENTE
 
 

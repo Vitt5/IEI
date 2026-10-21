@@ -9,10 +9,10 @@ class Ong:
     direccion: str = ""
     municipio: str = ""
     provincia: str = ""
+    codigo_postal: str = ""
     lat: float | None = None
     lon: float | None = None
     web: str = ""  # E.URL
-    codigo_postal: str = ""
     contacto: str = ""
     fuente: str = ""
     id: int | None = None

@@ -26,3 +26,9 @@ CREATE TABLE IF NOT EXISTS entidad (
     UNIQUE (nombre, localidad_codigo, ambito)  -- un centro puede figurar en varios ámbitos
 );
 CREATE INDEX IF NOT EXISTS idx_entidad_ambito ON entidad (ambito);
+
+-- Migración para bases creadas antes de existir la columna
+ALTER TABLE entidad ADD COLUMN IF NOT EXISTS fuente TEXT NOT NULL DEFAULT '';
+CREATE UNIQUE INDEX IF NOT EXISTS uq_entidad_nombre_loc_ambito ON entidad (nombre, localidad_codigo, ambito);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_provincia_nombre ON provincia (nombre);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_localidad_nombre_prov ON localidad (nombre, provincia_codigo);
