@@ -6,3 +6,6 @@ pytest>=8.0
 # Futuro (bot de geolocalización inversa): descomentar y ejecutar "playwright install chromium"
 # playwright>=1.45
 # Futuro (IA): anthropic>=0.40
+fastapi>=0.115
+uvicorn[standard]>=0.30
+# Futuro (bot de enriquecimiento, según el enunciado): selenium>=4.20

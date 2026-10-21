@@ -8,7 +8,7 @@ from PySide6.QtCore import Qt
 from ongfinder import config
 from ongfinder.db import repository
 from ongfinder.db.connection import init_db
-from ongfinder.loaders.base import load_file
+from ongfinder.extractors import load_records
 from ongfinder.ui.map_widget import MapWidget
 
 
@@ -95,10 +95,10 @@ class MainWindow(QMainWindow):
         self.mapa.set_ongs(ongs)
 
     def importar(self):
-        files, _ = QFileDialog.getOpenFileNames(self, "Importar ONG", str(config.DATA_DIR),
-                                                "Datos (*.csv *.json *.xml)")
+        files, _ = QFileDialog.getOpenFileNames(self, "Importar JSON de entidades", str(config.DATA_DIR / "extraidos"),
+                                                "JSON extraído (*.json)")
         try:
-            total = sum(repository.upsert_many(load_file(Path(f))) for f in files)
+            total = sum(repository.upsert_records(load_records(Path(f))) for f in files)
         except Exception as e:
             self._error(e)
             return
