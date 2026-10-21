@@ -2,13 +2,11 @@
 
 ## 1. Entorno
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env               # rellenar DATABASE_URL
-python main.py
+python3 main.py                    # Windows: py main.py
 ```
-Usa siempre el entorno virtual y, si añades una librería, apúntala en `requirements.txt`.
+`main.py` crea `.venv`, instala `requirements.txt` (y lo reinstala si cambia) y pide la `DATABASE_URL`
+para crear `.env`. Si añades una librería, apúntala en `requirements.txt` y al resto se les instalará
+sola en el siguiente arranque.
 
 ## 2. Arquitectura: quién hace qué
 La regla principal es que **la UI no habla con la BD ni con ficheros directamente**.
