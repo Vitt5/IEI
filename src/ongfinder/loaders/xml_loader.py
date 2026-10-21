@@ -5,7 +5,12 @@ from ongfinder.loaders.base import normalize
 
 
 def load(path: Path):
+    path = Path(path)
     root = ET.parse(path).getroot()
+    if root.tag == "registre_ongd" or root.find(".//entitat") is not None:
+        from ongfinder.wrappers.catalunya import CatalunyaWrapper
+        return CatalunyaWrapper(fuente_name=path.name).load(root)
+
     # Cada hijo directo del raíz es una ONG; sus subelementos y atributos son campos
     ongs = []
     for el in root:

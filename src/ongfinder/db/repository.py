@@ -2,7 +2,7 @@ from ongfinder.db.connection import get_conn
 from ongfinder.models import Ong
 
 _FIELDS = ("nombre", "ambito", "descripcion", "direccion", "municipio",
-           "provincia", "codigo_postal", "lat", "lon", "web", "fuente")
+           "provincia", "codigo_postal", "lat", "lon", "web", "fuente", "contacto")
 
 
 def upsert_many(ongs: list[Ong]) -> int:

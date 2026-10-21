@@ -14,5 +14,7 @@ class Ong:
     lon: float | None = None
     web: str = ""
     fuente: str = ""
+    contacto: str = ""
     id: int | None = None
     distancia_km: float | None = None
+
