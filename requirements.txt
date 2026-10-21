@@ -1,9 +1,9 @@
-PySide6==6.12.0
+PySide6>=6.7  # pip elige la versión más nueva que admite tu macOS/Windows (6.12 pide macOS 14+)
 psycopg[binary]>=3.2
 python-dotenv>=1.0
 requests>=2.32
 pytest>=8.0
 fastapi>=0.115
-uvicorn[standard]>=0.30
+uvicorn>=0.30  # sin [standard]: sus extras (PyYAML, uvloop...) no se usan y fallan al compilar
 httpx>=0.27  # TestClient de FastAPI (tests)
 # Futuro (bot de enriquecimiento, según el enunciado): selenium>=4.20

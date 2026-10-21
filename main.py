@@ -16,7 +16,7 @@ VENV = ROOT / ".venv"
 REQS = ROOT / "requirements.txt"
 ENV = ROOT / ".env"
 MINIMO = (3, 10)
-CANDIDATOS = ["python3.13", "python3.12", "python3.11", "python3.10", "python3", "python"]
+CANDIDATOS = ["python3.15", "python3.14", "python3.13", "python3.12", "python3.11", "python3.10", "python3", "python"]
 
 
 def _venv_python() -> Path:
@@ -36,7 +36,7 @@ def _buscar_python():
     if sys.version_info >= MINIMO:
         return sys.executable
     if os.name == "nt" and shutil.which("py"):
-        for v in ("3.13", "3.12", "3.11", "3.10"):
+        for v in ("3.15", "3.14", "3.13", "3.12", "3.11", "3.10"):
             if subprocess.run(["py", "-" + v, "-c", "pass"], capture_output=True).returncode == 0:
                 return subprocess.check_output(["py", "-" + v, "-c", "import sys; print(sys.executable)"],
                                                text=True).strip()
