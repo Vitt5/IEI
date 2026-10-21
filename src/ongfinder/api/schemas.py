@@ -3,12 +3,9 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-Ambito = Literal[
-    "MAYORES", "DISCAPACIDAD", "SALUD_MENTAL", "INFANCIA_Y_JUVENTUD", "MUJER", "MIGRACION",
-    "INCLUSION_SOCIAL", "EDUCACION_Y_FORMACION", "EMPLEO_E_INSERCION_LABORAL",
-    "SALUD_Y_ATENCION_SOCIOSANITARIA", "VOLUNTARIADO_Y_PARTICIPACION_COMUNITARIA",
-    "CULTURA_Y_DESARROLLO_COMUNITARIO",
-]
+from ongfinder.models import AMBITOS
+
+Ambito = Literal[tuple(AMBITOS)]  # valores de ambito_enum
 
 
 class EntidadOut(BaseModel):

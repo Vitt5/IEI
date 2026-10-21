@@ -33,11 +33,10 @@ CREATE TABLE IF NOT EXISTS entidad (
     descripcion      TEXT NOT NULL DEFAULT '',
     contacto         TEXT NOT NULL DEFAULT '',
     url              TEXT NOT NULL DEFAULT '',
-    fuente           TEXT NOT NULL DEFAULT '',
     localidad_codigo INTEGER NOT NULL REFERENCES localidad (codigo),
     UNIQUE (nombre, localidad_codigo, ambito)  -- un centro puede figurar en varios ámbitos
 );
 CREATE INDEX IF NOT EXISTS idx_entidad_ambito ON entidad (ambito);
 
--- Migración para bases creadas antes de existir la columna
-ALTER TABLE entidad ADD COLUMN IF NOT EXISTS fuente TEXT NOT NULL DEFAULT '';
+-- Migración: 'fuente' no pertenece al esquema global
+ALTER TABLE entidad DROP COLUMN IF EXISTS fuente;

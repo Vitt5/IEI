@@ -43,5 +43,4 @@ class Entidad:
     descripcion: str = ""
     contacto: str = ""
     url: str = ""
-    fuente: str = ""
     distancia_km: float | None = None

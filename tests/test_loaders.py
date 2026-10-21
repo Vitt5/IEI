@@ -10,7 +10,7 @@ def test_ejemplos_cargan_completos():
     for f in ficheros:
         entidades = load_file(f)
         assert entidades and all(e.nombre and e.ambito in AMBITOS and e.latitud is not None
-                                 and e.localidad.provincia.nombre and e.fuente == f.name for e in entidades)
+                                 and e.localidad.provincia.nombre for e in entidades)
 
 
 def test_alias_tipo_y_codigo_postal():

@@ -2,12 +2,9 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-AMBITOS = (
-    "MAYORES", "DISCAPACIDAD", "SALUD_MENTAL", "INFANCIA_Y_JUVENTUD", "MUJER", "MIGRACION",
-    "INCLUSION_SOCIAL", "EDUCACION_Y_FORMACION", "EMPLEO_E_INSERCION_LABORAL",
-    "SALUD_Y_ATENCION_SOCIOSANITARIA", "VOLUNTARIADO_Y_PARTICIPACION_COMUNITARIA",
-    "CULTURA_Y_DESARROLLO_COMUNITARIO",
-)
+from ongfinder.models import AMBITOS as _AMBITOS
+
+AMBITOS = tuple(_AMBITOS)  # valores de ambito_enum
 
 # Campos de cada registro del JSON (esquema global: Entidad + Localidad + Provincia).
 # Los códigos (cod_entidad, L.codigo, P.codigo) los asigna la BD (auto incremental).

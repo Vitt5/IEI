@@ -82,7 +82,4 @@ def load_file(path: str | Path) -> list[Entidad]:
     loaders = {".csv": csv_loader.load, ".json": json_loader.load, ".xml": xml_loader.load}
     if path.suffix.lower() not in loaders:
         raise ValueError(f"Formato no soportado: {path.suffix}")
-    entidades = loaders[path.suffix.lower()](path)
-    for e in entidades:
-        e.fuente = e.fuente or path.name
-    return entidades
+    return loaders[path.suffix.lower()](path)

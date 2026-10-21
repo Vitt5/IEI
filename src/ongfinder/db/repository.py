@@ -3,7 +3,7 @@ from ongfinder.models import Entidad, Localidad, Provincia
 
 # Campos de Entidad que se guardan tal cual (los registros traen además localidad y provincia)
 _FIELDS = ("nombre", "ambito", "direccion", "codigo_postal", "longitud", "latitud",
-           "descripcion", "contacto", "url", "fuente")
+           "descripcion", "contacto", "url")
 
 
 def upsert_records(records: list[dict]) -> int:
@@ -94,7 +94,7 @@ def search(ambito: str | None = None, texto: str | None = None,
         where.append("e.latitud IS NOT NULL AND e.longitud IS NOT NULL")
 
     query = f"""SELECT e.cod_entidad, e.nombre, e.ambito::text AS ambito, e.direccion, e.codigo_postal,
-                       e.longitud, e.latitud, e.descripcion, e.contacto, e.url, e.fuente,
+                       e.longitud, e.latitud, e.descripcion, e.contacto, e.url,
                        l.codigo AS loc_codigo, l.nombre AS loc_nombre,
                        p.codigo AS prov_codigo, p.nombre AS prov_nombre, {dist} AS distancia_km
                 FROM entidad e JOIN localidad l ON l.codigo = e.localidad_codigo
