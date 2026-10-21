@@ -16,12 +16,12 @@ La regla principal es que **la UI no habla con la BD ni con ficheros directament
 ```
 ui/  ──►  db/repository.py  ──►  PostgreSQL
  │
- └──►  loaders/  (CSV, JSON, XML → objetos Ong)
+ └──►  loaders/  (CSV, JSON, XML → objetos Entidad)
  └──►  services/ (geocodificación, IA)
  └──►  bots/     (Playwright)
 ```
-- `models.py`: la dataclass `Ong`, el formato común que usa todo el proyecto.
-- `loaders/`: leen cada formato y lo convierten a `Ong`. Los alias de campos están en `loaders/base.py`.
+- `models.py`: las dataclasses `Entidad`, `Localidad` y `Provincia` del esquema global, y `AMBITOS` (los valores del enum `ambito_enum`).
+- `loaders/`: leen cada formato y lo convierten a `Entidad`. Los alias de campos y el mapeo de ámbitos al enum están en `loaders/base.py`; los códigos INE de provincia, en `loaders/provincias.py`.
 - `db/`: conexión, `schema.sql` y las consultas en `repository.py`.
 - `ui/`: ventanas y mapa. Solo muestra datos y recoge acciones del usuario.
 - `services/` y `bots/`: lógica externa (APIs, web scraping) sin código de interfaz.
@@ -35,7 +35,7 @@ ui/  ──►  db/repository.py  ──►  PostgreSQL
 6. **IA.** Implementar `services/ai_client.py`: dado un ámbito, pedir a la API una descripción. Poner la clave en `.env`.
 
 ## 4. Convenciones
-- Los nombres de campos van en español y en minúscula, como en `Ong`.
+- Los nombres de campos van en español y en minúscula, como en `Entidad`.
 - Las llamadas lentas (red, BD, IA, bot) no deben bloquear la ventana. Cuando las uséis desde la UI, ejecutadlas en un `QThread` o `QRunnable`.
 - Nominatim permite como máximo 1 petición por segundo y exige un `User-Agent`.
 - Los errores se capturan en la UI y se muestran con un `QMessageBox`, como ya hace `main_window.py`.
@@ -58,7 +58,7 @@ Hay que compilar en cada sistema operativo, porque no se puede generar el de Win
 
 ## 7. Lista de tareas inicial
 - [ ] Conseguir los datasets reales (CSV, JSON y XML) y adaptar los loaders
-- [ ] Definir los ámbitos oficiales de las ONG
+- [x] Definir los ámbitos oficiales de las ONG (enum `ambito_enum`)
 - [ ] Ficha de detalle de cada ONG
 - [ ] Reverse geocoding al hacer clic en el mapa
 - [ ] Bot con Playwright

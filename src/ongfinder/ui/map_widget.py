@@ -5,6 +5,7 @@ from PySide6.QtGui import QColor, QDesktopServices
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
+from ongfinder.models import AMBITOS
 from ongfinder.ui import theme
 
 HTML = """<!doctype html><html><head><meta charset="utf-8">
@@ -144,14 +145,14 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
 function pin(color){return L.divIcon({className:'pin',html:'<span style="--c:'+color+'"></span>',
   iconSize:[26,26],iconAnchor:[13,13],popupAnchor:[0,-10]});}
 function popup(o){
-  var loc=o.municipio+(o.provincia&&o.provincia!==o.municipio?' ('+o.provincia+')':'');
+  var loc=o.localidad+(o.provincia&&o.provincia!==o.localidad?' ('+o.provincia+')':'');
   return '<div class="pp"><span class="tag" style="color:'+o.color+';border-color:'+o.color+'66;background:'+o.color+'1f">'+
     esc(o.ambito).toUpperCase()+'</span><div class="t">'+esc(o.nombre)+'</div>'+
     (o.direccion?'<div class="s">'+esc(o.direccion)+'</div>':'')+
     '<div class="s">'+esc(loc)+(o.codigo_postal?' · '+esc(o.codigo_postal):'')+'</div>'+
     (o.descripcion?'<div class="d">'+esc(o.descripcion)+'</div>':'')+
-    '<div class="f"><span class="src">'+esc(o.fuente)+'</span>'+
-    (o.web?'<a href="#" data-web="'+esc(o.web)+'">Visitar web ↗</a>':'')+'</div></div>';
+    '<div class="f"><span class="src">'+esc(o.contacto)+'</span>'+
+    (o.url?'<a href="#" data-web="'+esc(o.url)+'">Visitar web ↗</a>':'')+'</div></div>';
 }
 function setActive(m){
   if(active&&active._icon)active._icon.classList.remove('active');
@@ -161,10 +162,10 @@ function setOngs(list,fit){
   cluster.clearLayers(); markers=[]; active=null;
   var tipos={}, provs={}, n=0;
   list.forEach(function(o,i){
-    if(o.lat==null){markers.push(null);return;}
+    if(o.latitud==null){markers.push(null);return;}
     n++; if(o.provincia)provs[o.provincia]=1;
     (tipos[o.ambito]=tipos[o.ambito]||{c:o.color,n:0}).n++;
-    var m=L.marker([o.lat,o.lon],{icon:pin(o.color),riseOnHover:true,title:o.nombre})
+    var m=L.marker([o.latitud,o.longitud],{icon:pin(o.color),riseOnHover:true,title:o.nombre})
       .bindPopup(popup(o),{maxWidth:290,autoPanPadding:[60,60]});
     m.on('click',function(){ setActive(m); if(bridge)bridge.markerClicked(i); });
     m.on('popupclose',function(){ if(active===m)setActive(null); });
@@ -268,9 +269,12 @@ class MapWidget(QWebEngineView):
             self._pending.append(js)
 
     def set_ongs(self, ongs, fit: bool = True) -> None:
-        campos = ("nombre", "ambito", "descripcion", "direccion", "municipio", "provincia",
-                  "codigo_postal", "web", "fuente", "lat", "lon")
-        data = [{**{c: getattr(o, c) for c in campos}, "color": theme.ambito_color(o.ambito)} for o in ongs]
+        campos = ("nombre", "descripcion", "direccion", "codigo_postal", "url", "contacto", "latitud", "longitud")
+        data = []
+        for o in ongs:
+            ambito = AMBITOS.get(o.ambito, o.ambito)
+            data.append({**{c: getattr(o, c) for c in campos}, "ambito": ambito, "color": theme.ambito_color(ambito),
+                         "localidad": o.localidad.nombre, "provincia": o.localidad.provincia.nombre})
         self._run(f"setOngs({json.dumps(data)}, {json.dumps(fit)})")
 
     def focus(self, i: int) -> None:

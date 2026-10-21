@@ -8,4 +8,4 @@ def load(path: Path):
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, dict):  # {"ongs": [...]}
         data = next(iter(data.values()))
-    return [o for r in data if (o := normalize(r, path.name))]
+    return [o for r in data if (o := normalize(r))]

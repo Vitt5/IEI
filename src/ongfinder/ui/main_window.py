@@ -14,6 +14,7 @@ from ongfinder.db import repository
 from ongfinder.db.connection import init_db
 from ongfinder.loaders.base import load_file
 from ongfinder.loaders.fuentes import FUENTES
+from ongfinder.models import AMBITOS
 from ongfinder.ui import icons, theme
 from ongfinder.ui.map_widget import MapWidget
 from ongfinder.ui.widgets import (BadgeDelegate, Card, EmptyState, StatCard, StatusPill, error, label,
@@ -106,7 +107,7 @@ class ExplorePage(QWidget):
         for card in (self.st_total, self.st_ambitos, self.st_result, self.st_punto):
             stats.addWidget(card, 1)
 
-        self.texto = QLineEdit(placeholderText="Buscar por nombre, descripción o municipio")
+        self.texto = QLineEdit(placeholderText="Buscar por nombre, descripción o localidad")
         self.texto.addAction(icons.icon("search", theme.TEXT_3), QLineEdit.ActionPosition.LeadingPosition)
         self.texto.setClearButtonEnabled(True)
         self.texto.returnPressed.connect(self.buscar)
@@ -160,12 +161,12 @@ class ExplorePage(QWidget):
         filtros.addWidget(self.btn_quitar)
         filtros.addWidget(btn_buscar)
 
-        self.tabla = make_table(["Nombre", "Tipo", "Municipio", "Web", "Distancia"])
+        self.tabla = make_table(["Nombre", "Ámbito", "Localidad", "Web", "Distancia"])
         self.tabla.setItemDelegateForColumn(1, BadgeDelegate(theme.ambito_color, self.tabla))
         h = self.tabla.horizontalHeader()
         h.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         h.setStretchLastSection(False)
-        for col, w in ((1, 140), (2, 110), (3, 130), (4, 90)):
+        for col, w in ((1, 200), (2, 110), (3, 130), (4, 90)):
             self.tabla.setColumnWidth(col, w)
         self.tabla.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.tabla.itemSelectionChanged.connect(self._fila_seleccionada)
@@ -208,14 +209,14 @@ class ExplorePage(QWidget):
         init_db()
         ambitos = repository.list_ambitos()
         total = repository.count()
-        theme.register_ambitos(ambitos)
+        theme.register_ambitos([AMBITOS[a] for a in ambitos])
 
         actual = self.ambito.currentData()
         self.ambito.blockSignals(True)
         self.ambito.clear()
-        self.ambito.addItem("Todos los tipos", None)
+        self.ambito.addItem("Todos los ámbitos", None)
         for a in ambitos:
-            self.ambito.addItem(icons.dot(theme.ambito_color(a)), a, a)
+            self.ambito.addItem(icons.dot(theme.ambito_color(AMBITOS[a])), AMBITOS[a], a)
         self.ambito.setCurrentIndex(max(self.ambito.findData(actual), 0) if actual else 0)
         self.ambito.blockSignals(False)
 
@@ -243,16 +244,16 @@ class ExplorePage(QWidget):
         self.tabla.clearSelection()
         self.tabla.setRowCount(len(ongs))
         for i, o in enumerate(ongs):
-            web = o.web.removeprefix("https://").removeprefix("http://").removeprefix("www.").rstrip("/")
+            web = o.url.removeprefix("https://").removeprefix("http://").removeprefix("www.").rstrip("/")
             dist = "—" if o.distancia_km is None else f"{o.distancia_km:,.1f} km"
-            for j, v in enumerate((o.nombre, o.ambito, o.municipio or "—", web or "—", dist)):
+            for j, v in enumerate((o.nombre, AMBITOS.get(o.ambito, o.ambito), o.localidad.nombre, web or "—", dist)):
                 it = QTableWidgetItem(v)
                 if j == 0:
                     it.setToolTip(o.descripcion or o.nombre)
                 if j >= 2:
                     it.setForeground(QColor(theme.TEXT_2))
-                if j == 3 and o.web:
-                    it.setToolTip(f"Doble clic para abrir {o.web}")
+                if j == 3 and o.url:
+                    it.setToolTip(f"Doble clic para abrir {o.url}")
                 if j == 4:
                     it.setFont(mono)
                     it.setTextAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -276,8 +277,8 @@ class ExplorePage(QWidget):
         self.tabla.scrollToItem(self.tabla.item(i, 0))
 
     def _abrir_web(self, row: int, col: int) -> None:
-        if col == 3 and self._ongs[row].web:
-            QDesktopServices.openUrl(QUrl(self._ongs[row].web))
+        if col == 3 and self._ongs[row].url:
+            QDesktopServices.openUrl(QUrl(self._ongs[row].url))
 
     def _on_map_click(self, lat: float, lon: float) -> None:
         self.centro = (lat, lon)
@@ -337,7 +338,7 @@ class DropZone(QFrame):
         lay.addWidget(box, 0, Qt.AlignmentFlag.AlignHCenter)
         lay.addSpacing(8)
         for w in (label("Arrastra aquí tus ficheros", 15, weight=QFont.Weight.Medium),
-                  label("CSV, JSON o XML · las ONG que ya existen (mismo nombre y municipio) se actualizan",
+                  label("CSV, JSON o XML · las ONG que ya existen (mismo nombre y localidad) se actualizan",
                         13, tone="muted")):
             w.setAlignment(Qt.AlignmentFlag.AlignCenter)
             w.setWordWrap(True)
