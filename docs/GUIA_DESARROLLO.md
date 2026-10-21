@@ -16,13 +16,17 @@ La regla principal es que **la UI no habla con la BD ni con ficheros directament
 ```
 ui/  ──►  db/repository.py  ──►  PostgreSQL
  │
- └──►  loaders/  (CSV, JSON, XML → objetos Entidad)
+ └──►  services/carga.py  ──►  extractors/  (fuentes reales → registros + informe ETL)
+ │                        └──►  loaders/     (CSV, JSON, XML sueltos → objetos Entidad)
  └──►  services/ (geocodificación, IA)
  └──►  bots/     (Playwright)
 ```
 - `models.py`: las dataclasses `Entidad`, `Localidad` y `Provincia` del esquema global, y `AMBITOS` (los valores del enum `ambito_enum`).
-- `loaders/`: leen cada formato y lo convierten a `Entidad`. Los alias de campos y el mapeo de ámbitos al enum están en `loaders/base.py`; los códigos INE de provincia, en `loaders/provincias.py`.
-- `db/`: conexión, `schema.sql` y las consultas en `repository.py`.
+- `extractors/`: un extractor por fuente real (CV, Canarias), con su mapping y la validación/reparación del ETL. Las fuentes y sus ficheros están en `extractors/fuentes.py`.
+- `services/carga.py`: punto único de carga que usa la UI (y la API). Decide si un fichero es de una fuente (extractor), un JSON ya extraído o un fichero genérico (loaders), y siempre devuelve un informe.
+- `loaders/`: leen cada formato genérico y lo convierten a `Entidad`. Los alias de campos y el mapeo de ámbitos al enum están en `loaders/base.py`; los códigos INE de provincia, en `loaders/provincias.py`.
+- `db/`: conexión, `schema.sql` y las consultas en `repository.py`. Los códigos de provincia, localidad y entidad los asigna la BD (`SERIAL`); una entidad se identifica por nombre + localidad + ámbito. Toda escritura pasa por `repository.upsert_records`.
+- `data/ejemplos/`: ficheros pequeños (CSV, JSON, XML) para probar la importación; son los que ofrece la tarjeta «Datos de ejemplo». `tests/test_loaders.py` comprueba que cargan enteros.
 - `ui/`: ventanas y mapa. Solo muestra datos y recoge acciones del usuario.
 - `services/` y `bots/`: lógica externa (APIs, web scraping) sin código de interfaz.
 

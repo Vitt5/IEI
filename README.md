@@ -13,7 +13,7 @@ cp .env.example .env             # y rellena DATABASE_URL (te la pasa el equipo 
 python main.py
 pytest                           # tests de los loaders (no necesitan BD)
 ```
-Desde la app: **Importar fichero…** y elige los de `data/`. Clic en el mapa fija un punto; el radio
+Desde la app: **Importar fichero…** y elige los de `data/ejemplos/` (o carga las fuentes reales desde Administración). Clic en el mapa fija un punto; el radio
 filtra las ONG cercanas.
 
 ## Estructura

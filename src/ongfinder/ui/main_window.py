@@ -12,9 +12,9 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBo
 from ongfinder import config
 from ongfinder.db import repository
 from ongfinder.db.connection import init_db
-from ongfinder.loaders.base import load_file
-from ongfinder.loaders.fuentes import FUENTES
+from ongfinder.extractors.fuentes import FUENTES
 from ongfinder.models import AMBITOS
+from ongfinder.services.carga import cargar_fichero, cargar_fuente
 from ongfinder.ui import icons, theme
 from ongfinder.ui.map_widget import MapWidget
 from ongfinder.ui.widgets import (BadgeDelegate, Card, EmptyState, StatCard, StatusPill, error, label,
@@ -338,7 +338,7 @@ class DropZone(QFrame):
         lay.addWidget(box, 0, Qt.AlignmentFlag.AlignHCenter)
         lay.addSpacing(8)
         for w in (label("Arrastra aquí tus ficheros", 15, weight=QFont.Weight.Medium),
-                  label("CSV, JSON o XML · las ONG que ya existen (mismo nombre y localidad) se actualizan",
+                  label("CSV, JSON o XML · las ONG que ya existen (mismo nombre, localidad y ámbito) se actualizan",
                         13, tone="muted")):
             w.setAlignment(Qt.AlignmentFlag.AlignCenter)
             w.setWordWrap(True)
@@ -394,8 +394,8 @@ class ImportPage(QWidget):
         self.chk_todas.clicked.connect(self._marcar_todas)
         fuentes = Card("Fuentes", self.chk_todas)
         self._checks: dict[str, QCheckBox] = {}
-        for nombre, path in FUENTES.items():
-            fuentes.body.addWidget(self._fila_fuente(nombre, path))
+        for nombre, (clave, path) in FUENTES.items():
+            fuentes.body.addWidget(self._fila_fuente(nombre, clave, path))
         btn_cancelar = _button("Cancelar")
         btn_cancelar.clicked.connect(lambda: self._marcar(False))
         btn_cargar = _button("Cargar", "upload", "primary")
@@ -411,7 +411,7 @@ class ImportPage(QWidget):
         acciones.addWidget(btn_cargar)
         fuentes.body.addLayout(acciones)
 
-        ejemplos_files = sorted(p for p in config.DATA_DIR.iterdir() if p.suffix.lower() in SUFIJOS)
+        ejemplos_files = sorted(p for p in config.EJEMPLOS_DIR.iterdir() if p.suffix.lower() in SUFIJOS)
         btn_todos = _button("Importar todos", variant="ghost")
         btn_todos.clicked.connect(lambda: self.importar([str(p) for p in ejemplos_files]))
         ejemplos = Card("Datos de ejemplo", btn_todos)
@@ -419,11 +419,10 @@ class ImportPage(QWidget):
             ejemplos.body.addWidget(self._fila_ejemplo(p))
         ejemplos.body.addStretch()
 
-        self.historial = make_table(["Fichero", "Formato", "ONG", "Hora"])
-        self.historial.setItemDelegateForColumn(1, BadgeDelegate(theme.format_color, self.historial))
+        self.historial = make_table(["Fuente", "Cargadas", "Reparadas", "Rechazadas", "Hora"])
         self.historial.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
         self.historial.horizontalHeader().setStretchLastSection(False)
-        for col, w in ((1, 110), (2, 80), (3, 100)):
+        for col, w in ((1, 90), (2, 90), (3, 100), (4, 90)):
             self.historial.setColumnWidth(col, w)
         self.hist_stack = QStackedWidget()
         self.hist_stack.addWidget(self.historial)
@@ -450,7 +449,7 @@ class ImportPage(QWidget):
         lay.addLayout(top)
         lay.addLayout(bottom, 1)
 
-    def _fila_fuente(self, nombre: str, path: Path) -> QFrame:
+    def _fila_fuente(self, nombre: str, clave: str | None, path: Path) -> QFrame:
         row = QFrame()
         row.setObjectName("Row")
         row.setFixedHeight(48)
@@ -458,13 +457,14 @@ class ImportPage(QWidget):
         cb.setCursor(Qt.CursorShape.PointingHandCursor)
         cb.toggled.connect(self._sync_todas)
         existe = path.exists()
-        cb.setEnabled(existe)
+        cb.setEnabled(existe and clave is not None)
         self._checks[nombre] = cb
         lay = QHBoxLayout(row)
         lay.setContentsMargins(16, 0, 16, 0)
         lay.addWidget(cb)
         lay.addStretch()
-        info = path.name if existe else f"falta data/{path.name}"
+        info = ("sin extractor" if clave is None
+                else path.name if existe else f"falta data/{path.name}")
         lay.addWidget(label(info, 11, tone="faint", mono=True))
         return row
 
@@ -488,11 +488,11 @@ class ImportPage(QWidget):
             self.chk_todas.setCheckState(Qt.CheckState.PartiallyChecked)
 
     def _cargar_fuentes(self) -> None:
-        files = [str(FUENTES[n]) for n, cb in self._checks.items() if cb.isChecked()]
-        if not files:
+        nombres = [n for n, cb in self._checks.items() if cb.isChecked()]
+        if not nombres:
             self.status.set_error("Selecciona al menos una fuente")
             return
-        self.importar(files)
+        self._ejecutar([(n, lambda n=n: cargar_fuente(n)) for n in nombres])
 
     def _borrar_almacen(self) -> None:
         resp = QMessageBox.warning(self, "Borrar almacén de datos",
@@ -502,7 +502,7 @@ class ImportPage(QWidget):
         if resp != QMessageBox.StandardButton.Yes:
             return
         try:
-            repository.clear()
+            repository.vaciar_almacen()
         except Exception as e:
             self.status.set_error("Error al borrar")
             error(self, e)
@@ -529,28 +529,39 @@ class ImportPage(QWidget):
         return row
 
     def importar(self, files: list[str]) -> None:
-        total = 0
-        try:
-            for f in map(Path, files):
-                n = repository.upsert_many(load_file(f))
-                self._registrar(f, n)
-                total += n
-        except Exception as e:
-            self.status.set_error("Error al importar")
-            error(self, e)
-        else:
+        self._ejecutar([(Path(f).name, lambda f=f: cargar_fichero(f)) for f in files])
+
+    def _ejecutar(self, tareas: list) -> None:
+        """Ejecuta cada carga (extractor -> almacén) y registra su informe ETL."""
+        total, errores = 0, 0
+        for etiqueta, tarea in tareas:
+            try:
+                informe = tarea()
+            except Exception as e:
+                errores += 1
+                self.status.set_error(f"Error al importar {etiqueta}")
+                error(self, e)
+                continue
+            self._registrar(informe)
+            total += informe["cargados"]
+        if not errores:
             self.status.set_ok(f"{total} ONG importadas")
         self.imported.emit()
 
-    def _registrar(self, path: Path, n: int) -> None:
+    def _registrar(self, informe: dict) -> None:
         self.historial.insertRow(0)
         mono = theme.font(12, mono=True)
-        for j, v in enumerate((path.name, path.suffix.lstrip(".").upper(), str(n),
-                               datetime.now().strftime("%H:%M:%S"))):
+        valores = (informe["fuente"], str(informe["cargados"]), str(informe["reparados"]),
+                   str(informe["rechazados"]), datetime.now().strftime("%H:%M:%S"))
+        for j, v in enumerate(valores):
             it = QTableWidgetItem(v)
-            if j >= 2:
+            if j >= 1:
                 it.setFont(mono)
                 it.setForeground(QColor(theme.TEXT_2))
+            if j in (2, 3):
+                motivos = informe.get("reparaciones_por_motivo" if j == 2 else "rechazos_por_motivo", {})
+                if motivos:
+                    it.setToolTip("\n".join(f"{n} · {m}" for m, n in motivos.items()))
             self.historial.setItem(0, j, it)
         self.hist_stack.setCurrentIndex(0)
 

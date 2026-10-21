@@ -19,23 +19,23 @@ AMBITOS = {
 
 @dataclass
 class Provincia:
-    codigo: str
     nombre: str
+    codigo: int | None = None  # lo asigna la BD (SERIAL)
 
 
 @dataclass
 class Localidad:
-    codigo: str
     nombre: str
     provincia: Provincia
+    codigo: int | None = None  # lo asigna la BD (SERIAL)
 
 
 @dataclass
 class Entidad:
-    cod_entidad: str
     nombre: str
     ambito: str
     localidad: Localidad
+    cod_entidad: int | None = None  # lo asigna la BD (SERIAL)
     direccion: str = ""
     codigo_postal: str = ""
     longitud: float | None = None
@@ -43,4 +43,5 @@ class Entidad:
     descripcion: str = ""
     contacto: str = ""
     url: str = ""
+    fuente: str = ""
     distancia_km: float | None = None

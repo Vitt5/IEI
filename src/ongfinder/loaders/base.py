@@ -1,5 +1,3 @@
-import hashlib
-import re
 from pathlib import Path
 
 from ongfinder.loaders.provincias import PROVINCIAS, codigo_provincia, sin_acentos
@@ -47,10 +45,6 @@ def _to_float(v) -> float | None:
         return None
 
 
-def _slug(s: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", sin_acentos(s).lower()).strip("-")
-
-
 def normalize_ambito(texto: str) -> str | None:
     """Convierte el ámbito de la fuente a un valor de ambito_enum, o None si no encaja en ninguno."""
     t = " ".join(sin_acentos(texto).lower().replace("_", " ").split())
@@ -74,21 +68,21 @@ def normalize(raw: dict) -> Entidad | None:
     if not data.get("nombre") or not ambito or not loc_nombre or not prov_cod:
         return None
 
-    provincia = Provincia(prov_cod, PROVINCIAS[prov_cod])
-    localidad = Localidad(f"{prov_cod}-{_slug(loc_nombre)}"[:50], loc_nombre, provincia)
-    # Código estable: la misma entidad (nombre + localidad) en otra fuente o importación se actualiza
-    cod = hashlib.sha1(f"{_slug(data['nombre'])}|{localidad.codigo}".encode()).hexdigest()[:16]
+    # Los códigos los asigna la BD; la misma entidad (nombre, localidad y ámbito) se actualiza
+    localidad = Localidad(loc_nombre, Provincia(PROVINCIAS[prov_cod]))
     data["ambito"] = ambito
     data["latitud"] = _to_float(data.get("latitud"))
     data["longitud"] = _to_float(data.get("longitud"))
-    return Entidad(cod_entidad=cod, localidad=localidad, **data)
+    return Entidad(localidad=localidad, **data)
 
 
 def load_file(path: str | Path) -> list[Entidad]:
     from ongfinder.loaders import csv_loader, json_loader, xml_loader
     path = Path(path)
     loaders = {".csv": csv_loader.load, ".json": json_loader.load, ".xml": xml_loader.load}
-    try:
-        return loaders[path.suffix.lower()](path)
-    except KeyError:
+    if path.suffix.lower() not in loaders:
         raise ValueError(f"Formato no soportado: {path.suffix}")
+    entidades = loaders[path.suffix.lower()](path)
+    for e in entidades:
+        e.fuente = e.fuente or path.name
+    return entidades

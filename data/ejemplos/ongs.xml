@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ongs>
+  <ong>
+    <nombre>Manos Unidas Alicante</nombre>
+    <ambito>Inclusión social</ambito>
+    <descripcion>Lucha contra el hambre</descripcion>
+    <direccion>Calle Bazán 41</direccion>
+    <municipio>Alicante</municipio>
+    <provincia>Alicante</provincia>
+    <codigo_postal>03001</codigo_postal>
+    <lat>38.3452</lat>
+    <lon>-0.4810</lon>
+    <web>https://www.manosunidas.org</web>
+  </ong>
+  <ong>
+    <nombre>CEAR Bilbao</nombre>
+    <ambito>Migración</ambito>
+    <descripcion>Acogida a personas refugiadas y migrantes</descripcion>
+    <municipio>Bilbao</municipio>
+    <provincia>Vizcaya</provincia>
+    <codigo_postal>48001</codigo_postal>
+    <lat>43.2630</lat>
+    <lon>-2.9350</lon>
+    <web>https://www.cear.es</web>
+  </ong>
+</ongs>
