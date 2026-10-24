@@ -2,13 +2,11 @@
 
 ## 1. Entorno
 ```bash
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env               # rellenar DATABASE_URL
-python main.py
+python3 main.py                    # Windows: py main.py
 ```
-Usa siempre el entorno virtual y, si añades una librería, apúntala en `requirements.txt`.
+`main.py` crea `.venv`, instala `requirements.txt` (y lo reinstala si cambia) y pide la `DATABASE_URL`
+para crear `.env`. Si añades una librería, apúntala en `requirements.txt` y al resto se les instalará
+sola en el siguiente arranque.
 
 ## 2. Arquitectura: quién hace qué
 La regla principal es que **la UI no habla con la BD ni con ficheros directamente**.
@@ -16,13 +14,17 @@ La regla principal es que **la UI no habla con la BD ni con ficheros directament
 ```
 ui/  ──►  db/repository.py  ──►  PostgreSQL
  │
- └──►  loaders/  (CSV, JSON, XML → objetos Ong)
+ └──►  services/carga.py  ──►  extractors/  (fuentes reales → registros + informe ETL)
+ │                        └──►  loaders/     (CSV, JSON, XML sueltos → objetos Entidad)
  └──►  services/ (geocodificación, IA)
  └──►  bots/     (Playwright)
 ```
-- `models.py`: la dataclass `Ong`, el formato común que usa todo el proyecto.
-- `loaders/`: leen cada formato y lo convierten a `Ong`. Los alias de campos están en `loaders/base.py`.
-- `db/`: conexión, `schema.sql` y las consultas en `repository.py`.
+- `models.py`: las dataclasses `Entidad`, `Localidad` y `Provincia` del esquema global, y `AMBITOS` (los valores del enum `ambito_enum`).
+- `extractors/`: un extractor por fuente real (CV, Canarias), con su mapping y la validación/reparación del ETL. Las fuentes y sus ficheros están en `extractors/fuentes.py`.
+- `services/carga.py`: punto único de carga que usa la UI (y la API). Decide si un fichero es de una fuente (extractor), un JSON ya extraído o un fichero genérico (loaders), y siempre devuelve un informe.
+- `loaders/`: leen cada formato genérico y lo convierten a `Entidad`. Los alias de campos y el mapeo de ámbitos al enum están en `loaders/base.py`; los códigos INE de provincia, en `loaders/provincias.py`.
+- `db/`: conexión, `schema.sql` y las consultas en `repository.py`. Los códigos de provincia, localidad y entidad los asigna la BD (`SERIAL`); una entidad se identifica por nombre + localidad + ámbito. Toda escritura pasa por `repository.upsert_records`.
+- `data/ejemplos/`: ficheros pequeños (CSV, JSON, XML) para probar la importación; son los que ofrece la tarjeta «Datos de ejemplo». `tests/test_loaders.py` comprueba que cargan enteros.
 - `ui/`: ventanas y mapa. Solo muestra datos y recoge acciones del usuario.
 - `services/` y `bots/`: lógica externa (APIs, web scraping) sin código de interfaz.
 
@@ -35,7 +37,7 @@ ui/  ──►  db/repository.py  ──►  PostgreSQL
 6. **IA.** Implementar `services/ai_client.py`: dado un ámbito, pedir a la API una descripción. Poner la clave en `.env`.
 
 ## 4. Convenciones
-- Los nombres de campos van en español y en minúscula, como en `Ong`.
+- Los nombres de campos van en español y en minúscula, como en `Entidad`.
 - Las llamadas lentas (red, BD, IA, bot) no deben bloquear la ventana. Cuando las uséis desde la UI, ejecutadlas en un `QThread` o `QRunnable`.
 - Nominatim permite como máximo 1 petición por segundo y exige un `User-Agent`.
 - Los errores se capturan en la UI y se muestran con un `QMessageBox`, como ya hace `main_window.py`.
@@ -58,7 +60,7 @@ Hay que compilar en cada sistema operativo, porque no se puede generar el de Win
 
 ## 7. Lista de tareas inicial
 - [ ] Conseguir los datasets reales (CSV, JSON y XML) y adaptar los loaders
-- [ ] Definir los ámbitos oficiales de las ONG
+- [x] Definir los ámbitos oficiales de las ONG (enum `ambito_enum`)
 - [ ] Ficha de detalle de cada ONG
 - [ ] Reverse geocoding al hacer clic en el mapa
 - [ ] Bot con Playwright

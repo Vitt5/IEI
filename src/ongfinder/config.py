@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT / "data"
+EJEMPLOS_DIR = DATA_DIR / "ejemplos"  # ficheros pequeños para probar la importación
 
 load_dotenv(ROOT / ".env")
 
