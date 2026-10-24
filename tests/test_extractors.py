@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from ongfinder.extractors import canarias_extractor, cv_extractor
+from ongfinder.extractors import canarias_extractor, catalunya_extractor, cv_extractor
 from ongfinder.extractors.common import AMBITOS, CAMPOS
 
 DATA = Path(__file__).resolve().parents[1] / "data"
@@ -30,6 +30,14 @@ def test_canarias():
     _validos(res.records)
     assert res.records[0]["direccion"] == "Calle Lomo La Plana 28"  # "_U" no se concatena
     assert res.rejected  # áreas "Varios/Otros" sin ámbito en la plantilla
+
+
+def test_catalunya():
+    res = catalunya_extractor.extract(DATA / "Entitats_ONGD_pretty.xml")
+    _validos(res.records)
+    assert len(res.records) >= 760
+    assert all(r["ambito"] in AMBITOS for r in res.records)
+    assert all(r["provincia"] in ("Barcelona", "Girona", "Lleida", "Tarragona", "Madrid") for r in res.records)
 
 
 def _rec(**kw):

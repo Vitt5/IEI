@@ -12,7 +12,8 @@ from PySide6.QtWidgets import (QButtonGroup, QCheckBox, QComboBox, QDoubleSpinBo
 from ongfinder import config
 from ongfinder.db import repository
 from ongfinder.db.connection import init_db
-from ongfinder.extractors.fuentes import FUENTES
+from ongfinder.extractors.fuentes import (FUENTES, MODO_COMPLETAS, MODO_EJEMPLOS, MODO_MUESTRAS,
+                                        get_modo, set_modo)
 from ongfinder.models import AMBITOS
 from ongfinder.services.carga import cargar_fichero, cargar_fuente
 from ongfinder.ui import icons, theme
@@ -393,9 +394,28 @@ class ImportPage(QWidget):
         self.chk_todas.setCursor(Qt.CursorShape.PointingHandCursor)
         self.chk_todas.clicked.connect(self._marcar_todas)
         fuentes = Card("Fuentes", self.chk_todas)
+
+        modo_bar = QHBoxLayout()
+        modo_bar.setContentsMargins(16, 12, 16, 6)
+        modo_bar.setSpacing(10)
+        lbl_modo = label("Conjunto de datos:", 12, tone="muted", weight=QFont.Weight.Medium)
+        self.combo_modo = QComboBox()
+        self.combo_modo.addItem("Muestra representativa (5 registros reales)", MODO_MUESTRAS)
+        self.combo_modo.addItem("Fuentes completas (archivos originales)", MODO_COMPLETAS)
+        self.combo_modo.addItem("Ficheros sintéticos de ejemplo", MODO_EJEMPLOS)
+        self.combo_modo.currentIndexChanged.connect(self._cambiar_modo)
+        modo_bar.addWidget(lbl_modo)
+        modo_bar.addWidget(self.combo_modo, 1)
+        fuentes.body.addLayout(modo_bar)
+
+        self._fuentes_rows_layout = QVBoxLayout()
+        self._fuentes_rows_layout.setContentsMargins(0, 0, 0, 0)
+        self._fuentes_rows_layout.setSpacing(0)
+        fuentes.body.addLayout(self._fuentes_rows_layout)
+
         self._checks: dict[str, QCheckBox] = {}
-        for nombre, (clave, path) in FUENTES.items():
-            fuentes.body.addWidget(self._fila_fuente(nombre, clave, path))
+        self._reconstruir_filas_fuentes()
+
         btn_cancelar = _button("Cancelar")
         btn_cancelar.clicked.connect(lambda: self._marcar(False))
         btn_cargar = _button("Cargar", "upload", "primary")
@@ -449,6 +469,22 @@ class ImportPage(QWidget):
         lay.addLayout(top)
         lay.addLayout(bottom, 1)
 
+    def _cambiar_modo(self, index: int) -> None:
+        modo = self.combo_modo.itemData(index)
+        set_modo(modo)
+        self._reconstruir_filas_fuentes()
+        self.status.set_ok(f"Activo: {self.combo_modo.currentText()}")
+
+    def _reconstruir_filas_fuentes(self) -> None:
+        while self._fuentes_rows_layout.count():
+            item = self._fuentes_rows_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self._checks.clear()
+        for nombre, (clave, path) in FUENTES.items():
+            self._fuentes_rows_layout.addWidget(self._fila_fuente(nombre, clave, path))
+        self._sync_todas()
+
     def _fila_fuente(self, nombre: str, clave: str | None, path: Path) -> QFrame:
         row = QFrame()
         row.setObjectName("Row")
@@ -457,14 +493,19 @@ class ImportPage(QWidget):
         cb.setCursor(Qt.CursorShape.PointingHandCursor)
         cb.toggled.connect(self._sync_todas)
         existe = path.exists()
-        cb.setEnabled(existe and clave is not None)
+        cb.setEnabled(existe)
         self._checks[nombre] = cb
         lay = QHBoxLayout(row)
         lay.setContentsMargins(16, 0, 16, 0)
         lay.addWidget(cb)
         lay.addStretch()
-        info = ("sin extractor" if clave is None
-                else path.name if existe else f"falta data/{path.name}")
+        try:
+            rel = path.relative_to(config.DATA_DIR)
+            info = str(rel).replace("\\", "/")
+        except ValueError:
+            info = path.name
+        if not existe:
+            info = f"falta {info}"
         lay.addWidget(label(info, 11, tone="faint", mono=True))
         return row
 

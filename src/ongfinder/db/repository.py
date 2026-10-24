@@ -122,7 +122,29 @@ def buscar(localidad: str | None = None, codigo_postal: str | None = None,
 def buscar_en_zona(min_lat: float, min_lon: float, max_lat: float, max_lon: float,
                    ambito: str | None = None) -> list[Entidad]:
     """Entidades cuyas coordenadas caen dentro del rectángulo visible del mapa."""
-    raise NotImplementedError("Pendiente")
+    params: dict = {
+        "min_lat": min_lat, "max_lat": max_lat,
+        "min_lon": min_lon, "max_lon": max_lon,
+    }
+    where = [
+        "e.latitud BETWEEN %(min_lat)s AND %(max_lat)s",
+        "e.longitud BETWEEN %(min_lon)s AND %(max_lon)s",
+    ]
+    if ambito:
+        where.append("e.ambito = %(ambito)s")
+        params["ambito"] = ambito
+
+    query = f"""SELECT e.cod_entidad, e.nombre, e.ambito::text AS ambito, e.direccion, e.codigo_postal,
+                       e.longitud, e.latitud, e.descripcion, e.contacto, e.url,
+                       l.codigo AS loc_codigo, l.nombre AS loc_nombre,
+                       p.codigo AS prov_codigo, p.nombre AS prov_nombre, NULL::float AS distancia_km
+                FROM entidad e JOIN localidad l ON l.codigo = e.localidad_codigo
+                JOIN provincia p ON p.codigo = l.provincia_codigo
+                WHERE {" AND ".join(where)}
+                ORDER BY e.nombre"""
+    with get_conn() as conn:
+        rows = conn.execute(query, params).fetchall()
+    return [_entidad(r) for r in rows]
 
 
 def count() -> int:

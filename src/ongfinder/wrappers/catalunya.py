@@ -138,7 +138,7 @@ class CatalunyaWrapper:
         provincia = provincia_desde_cp(codigo_postal)
 
         municipio = self._limpiar_texto(elem.findtext("municipi"))
-        contacto = self._limpiar_texto(elem.findtext("tel_fon")) or self._limpiar_texto(elem.findtext("tel_fon_m_bil"))
+        contacto = self._limpiar_texto(elem.findtext("tel_fon"))
 
         web = self._limpiar_texto(elem.findtext("web"))
         if web and not web.startswith("http://") and not web.startswith("https://"):

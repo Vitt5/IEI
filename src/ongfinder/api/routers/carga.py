@@ -1,27 +1,37 @@
 """API de carga (formulario de carga del almacén de datos)."""
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 
-from ongfinder.api.schemas import BorradoOut, CargaIn, InformeCarga
+from ongfinder.api.schemas import BorradoOut, CargaIn, InformeCarga, InformeFuente
+from ongfinder.db import repository
+from ongfinder.extractors import EXTRACTORS
+from ongfinder.services.carga import cargar_fuente
 
 router = APIRouter(prefix="/api", tags=["carga"])
 
-PENDIENTE = HTTPException(status_code=501, detail="Pendiente de implementar")
+_NOMBRE_FUENTE = {
+    "cv": "Comunitat Valenciana",
+    "canarias": "Canarias",
+    "catalunya": "Catalunya",
+}
 
 
 @router.get("/carga/fuentes", response_model=list[str], summary="Fuentes que se pueden cargar")
 def listar_fuentes():
-    # TODO: claves de ongfinder.extractors.EXTRACTORS
-    raise PENDIENTE
+    return list(EXTRACTORS.keys())
 
 
 @router.post("/carga", response_model=InformeCarga,
              summary="Carga las fuentes elegidas en el almacén y devuelve el informe ETL")
 def cargar(peticion: CargaIn):
-    # TODO: services.carga.cargar_fuente(nombre) por cada fuente de la petición
-    raise PENDIENTE
+    informes = []
+    for clave in peticion.fuentes:
+        nombre_visible = _NOMBRE_FUENTE.get(clave, clave)
+        inf = cargar_fuente(nombre_visible)
+        informes.append(InformeFuente(**inf))
+    return InformeCarga(fuentes=informes)
 
 
 @router.delete("/almacen", response_model=BorradoOut, summary="Borra todo el almacén de datos")
 def borrar_almacen():
-    # TODO: repository.vaciar_almacen()
-    raise PENDIENTE
+    n = repository.vaciar_almacen()
+    return BorradoOut(borradas=n)

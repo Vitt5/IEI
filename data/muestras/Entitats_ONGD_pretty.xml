@@ -1,0 +1,68 @@
+<?xml version='1.0' encoding='utf-8'?>
+<registre_ongd>
+    <entitat>
+        <n_mero_registre>691</n_mero_registre>
+        <nom_de_l_entitat>FundacióSolidaritatUB</nom_de_l_entitat>
+        <naturalesa>Fundació</naturalesa>
+        <cif_entitat>G61084950</cif_entitat>
+        <adre_a>MelciordePalau,140</adre_a>
+        <codi_postal>08014</codi_postal>
+        <municipi>Barcelona</municipi>
+        <tel_fon>934035538</tel_fon>
+        <tel_fon_m_bil>609784771</tel_fon_m_bil>
+        <correu_electr_nic>solidaritatub@ubedu</correu_electr_nic>
+        <web>http://wwwsolidaritatubedu</web>
+    </entitat>
+    <entitat>
+        <n_mero_registre>542</n_mero_registre>
+        <nom_de_l_entitat>SociedadInternacionaldePsicooncologia</nom_de_l_entitat>
+        <naturalesa>Associació</naturalesa>
+        <cif_entitat>G63926042</cif_entitat>
+        <adre_a>CarrerTravesseradeDalt,21i23,setèprimera</adre_a>
+        <codi_postal>08024</codi_postal>
+        <municipi>Barcelona</municipi>
+        <tel_fon>932851911</tel_fon>
+        <tel_fon_m_bil>617251799</tel_fon_m_bil>
+        <correu_electr_nic>psicooncologia1@gmailcom</correu_electr_nic>
+        <web />
+    </entitat>
+    <entitat>
+        <n_mero_registre>42</n_mero_registre>
+        <nom_de_l_entitat>FundacióAdra</nom_de_l_entitat>
+        <naturalesa>Fundació</naturalesa>
+        <cif_entitat />
+        <adre_a>Industrias,55</adre_a>
+        <codi_postal>08830</codi_postal>
+        <municipi>SantBoideLlobregat</municipi>
+        <tel_fon>936309247</tel_fon>
+        <tel_fon_m_bil>696520868</tel_fon_m_bil>
+        <correu_electr_nic>catalunya@adra-esorg</correu_electr_nic>
+        <web>http://adra-esorg</web>
+    </entitat>
+    <entitat>
+        <n_mero_registre>232</n_mero_registre>
+        <nom_de_l_entitat>AsociaciónporlaPazyelDesarrollo</nom_de_l_entitat>
+        <naturalesa>Associació</naturalesa>
+        <cif_entitat>G14236186</cif_entitat>
+        <adre_a>PlaçaRamonBerenguerelGran,2despatx3-4</adre_a>
+        <codi_postal>08002</codi_postal>
+        <municipi>Barcelona</municipi>
+        <tel_fon />
+        <tel_fon_m_bil>687259424</tel_fon_m_bil>
+        <correu_electr_nic>catalunya@pazydesarrolloorg</correu_electr_nic>
+        <web>http://wwwpazydesarrolloorg</web>
+    </entitat>
+    <entitat>
+        <n_mero_registre>1.033</n_mero_registre>
+        <nom_de_l_entitat>FundacióndelaCooperativadeConstruccionesBaixLlobregat</nom_de_l_entitat>
+        <naturalesa>Fundació</naturalesa>
+        <cif_entitat>G08650111</cif_entitat>
+        <adre_a>CarrerJoanFivaller,7,pisBaixos</adre_a>
+        <codi_postal>08940</codi_postal>
+        <municipi>CornellàdeLlobregat</municipi>
+        <tel_fon>935150579</tel_fon>
+        <tel_fon_m_bil />
+        <correu_electr_nic>info@fundaciolabastidaorg</correu_electr_nic>
+        <web>http://https://fundaciolabastidaorg/</web>
+    </entitat>
+</registre_ongd>

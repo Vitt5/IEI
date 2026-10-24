@@ -10,12 +10,13 @@ from ongfinder.extractors.fuentes import FUENTES
 from ongfinder.loaders.base import load_file
 
 
-def cargar_fuente(nombre: str) -> dict:
+def cargar_fuente(nombre: str, ruta_override: Path | None = None) -> dict:
     """Ejecuta el extractor de una fuente (por su nombre visible), carga los registros válidos
     y devuelve el informe ETL (Extraction.informe())."""
-    clave, ruta = FUENTES[nombre]
+    clave, ruta_defecto = FUENTES[nombre]
+    ruta = ruta_override or ruta_defecto
     if clave is None:
-        raise ValueError(f"{nombre}: aún no hay extractor")
+        return cargar_fichero(ruta)
     res = EXTRACTORS[clave](ruta)
     repository.upsert_records(res.records)
     return res.informe()
@@ -26,9 +27,9 @@ def cargar_fichero(ruta: str | Path) -> dict:
     (esquema global) o cualquier otro CSV/JSON/XML (loaders genéricos). Devuelve un informe
     con el mismo formato."""
     ruta = Path(ruta)
-    for nombre, (_, origen) in FUENTES.items():
-        if origen.name == ruta.name:
-            return cargar_fuente(nombre)
+    for nombre, (clave, origen) in FUENTES.items():
+        if clave is not None and (origen.name == ruta.name or (origen.exists() and ruta.exists() and origen.resolve() == ruta.resolve())):
+            return cargar_fuente(nombre, ruta_override=ruta)
     if ruta.suffix.lower() == ".json":
         registros = load_records(ruta)
         if isinstance(registros, list) and all(isinstance(r, dict) and {"nombre", "ambito", "localidad",
