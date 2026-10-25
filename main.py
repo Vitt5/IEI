@@ -97,8 +97,34 @@ def main() -> None:
         sys.exit(subprocess.call([str(_venv_python()), str(Path(__file__).resolve())] + sys.argv[1:]))
 
     sys.path.insert(0, str(ROOT / "src"))
-    from ongfinder.app import run
-    run()
+
+    # Si en el futuro queréis abrir la UI, podéis pasarle --ui por terminal --> 2a entrega
+    if "--ui" in sys.argv:
+        from ongfinder.app import run
+        run()
+        return
+
+    
+    # --- FLUJO DE INTEGRACIÓN ETL (PRIMERA ENTREGA) ---
+    print("\n" + "=" * 60)
+    print("🚀 INICIANDO PROCESO DE INTEGRACIÓN Y CARGA ETL EN POSTGRESQL")
+    print("=" * 60)
+    from ongfinder.services.carga import cargar_fuente
+    from ongfinder.extractors.fuentes import FUENTES, set_modo, MODO_MUESTRAS
+    # Usamos el modo de muestra (pocos registros para pruebas rápidas con el bot)
+    set_modo(MODO_MUESTRAS)
+    for nombre_fuente in FUENTES.keys():
+        print(f"\n📦 [EXTRACCIÓN & ENRIQUECIMIENTO] Fuente: {nombre_fuente}")
+        try:
+            informe = cargar_fuente(nombre_fuente)
+            print(f"   ✅ Cargados en BD : {informe.get('cargados', 0)}")
+            print(f"   🔧 Reparados      : {informe.get('reparados', 0)}")
+            print(f"   ❌ Rechazados     : {informe.get('rechazados', 0)}")
+        except Exception as e:
+            print(f"   ❌ Error procesando {nombre_fuente}: {e}")
+    print("\n" + "=" * 60)
+    print("✨ CARGA ETL COMPLETADA CON ÉXITO EN EL ALMACÉN DE DATOS")
+    print("=" * 60 + "\n")
 
 
 if __name__ == "__main__":

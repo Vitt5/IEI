@@ -5,6 +5,7 @@ from pathlib import Path
 
 from ongfinder.extractors.common import Extraction, clean, make_record
 from ongfinder.extractors.validation import depurar
+from ongfinder.bots.enriquecimiento_bot import enriquecer_pendientes, cerrar_bot
 
 # sector (origen) -> E.ambito (global)
 SECTOR_A_AMBITO = {
@@ -67,4 +68,10 @@ def extract(path: str | Path) -> Extraction:
                 localidad=clean(row["municipio"]), provincia=clean(row["provincia"]),
                 fuente="CV",
             ))
+    try:
+        enriquecer_pendientes(out)        
+    finally:
+        cerrar_bot()
+
+        
     return depurar(out)
