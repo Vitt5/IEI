@@ -48,7 +48,7 @@ def mapear(registro: dict) -> dict | None:
         "latitud": None,
         "descripcion": registro["clasificacion"],
         "contacto": contacto,
-        "url": "",                # no viene en el CSV
+        "url": "",                # Se deja vacio no es indispensable
         "localidad": localidad,
         "provincia": provincia,
     }
