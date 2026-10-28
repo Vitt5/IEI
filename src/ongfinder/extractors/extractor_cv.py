@@ -46,7 +46,7 @@ def mapear(registro: dict) -> dict | None:
         y = float(registro["y_25830"])
         longitud, latitud = UTM_A_GRADOS.transform(x, y)
 
-    except ValueError:
+    except ValueError: # por si alguna esta mal puesta
         longitud, latitud = None, None
     
     return {
