@@ -1,5 +1,6 @@
 """Extractor Catalunya (fuente XML)."""
 from ongfinder.extractors.comun import DATA
+import xmltodict
 
 ORIGEN = DATA / "Entitats_ONGD_pretty.xml"
 
