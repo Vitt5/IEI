@@ -68,7 +68,7 @@ def getDireccion(registro: dict):
     direccion = tipo_via + " "+ nombre_via + ", "+ direccion_numero + ", "+ direccion_complemento
     return direccion
 
-#Obtener la direccion única
+#Obtener el ámbito
 def getAmbito(registro: dict):
     area = limpiar(registro.get("area_nombre").strip)
     if area == "": return None
