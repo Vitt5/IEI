@@ -7,8 +7,12 @@ Por cada fuente guarda en data/extraidos/:
 import sys
 from pathlib import Path
 
+
+
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
+
+from ongfinder.bots.botCV import completar_cp
 from ongfinder.extractors import extractor_canarias, extractor_cat, extractor_cv
 from ongfinder.extractors.comun import guardar_json
 
@@ -19,6 +23,10 @@ for nombre, extractor in EXTRACTORES.items():
     guardar_json(origen, f"{nombre}_origen.json")
 
     globales = [r for r in map(extractor.mapear, origen) if r is not None]
+
+    # para el CP de la CV
+    if nombre == "cv":
+        globales = completar_cp(globales) # (globales[:5])  para hacer pruebas de solo 5
     guardar_json(globales, f"{nombre}.json")
 
     print(f"{nombre}: {len(origen)} leídos, {len(globales)} mapeados")
