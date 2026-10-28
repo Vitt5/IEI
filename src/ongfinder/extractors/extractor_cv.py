@@ -1,6 +1,7 @@
 """Extractor Comunitat Valenciana (fuente CSV)."""
 from ongfinder.extractors.comun import DATA
 import csv
+from pyproj import Transformer
 ##Mappeo del enum del dataset original a los ambitos del esquema global
 SECTOR_A_AMBITO = {
     "PERSONAS MAYORES": "MAYORES",
@@ -15,6 +16,7 @@ SECTOR_A_AMBITO = {
 ##ruta del dataset original (CSV) que se va a procesar
 ORIGEN = DATA / "entidades_CV.csv"
 
+UTM_A_GRADOS = Transformer.from_crs("EPSG:25830", "EPSG:4326", always_xy=True)
 
 def leer_fuente() -> list[dict]:
     """PASO 1 (wrapper): lee el CSV y lo devuelve como lista de diccionarios."""
@@ -38,14 +40,22 @@ def mapear(registro: dict) -> dict | None:
         return None
     
     contacto =  registro["telefono"].strip() ++ registro["email"].strip()
+
+    try: 
+        x = float(registro["x_25830"])
+        y = float(registro["y_25830"])
+        longitud, latitud = UTM_A_GRADOS.transform(x, y)
+
+    except ValueError:
+        longitud, latitud = None, None
     
     return {
         "nombre": nombre,
         "ambito": ambito,
         "direccion": registro["domici"].strip(),
         "codigo_postal": "",      # no viene en el CSV
-        "longitud": None,         # x_25830/y_25830 son UTM, no grados
-        "latitud": None,
+        "longitud": longitud,         
+        "latitud": latitud,
         "descripcion": registro["clasificacion"],
         "contacto": contacto,
         "url": "",                # Se deja vacio no es indispensable
