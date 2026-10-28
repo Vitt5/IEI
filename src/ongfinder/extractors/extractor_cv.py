@@ -39,7 +39,7 @@ def mapear(registro: dict) -> dict | None:
     if not registro["telefono"] and not registro["email"]:
         return None
     
-    contacto =  registro["telefono"].strip() ++ registro["email"].strip()
+    contacto =  registro["telefono"].strip() + " // " + registro["email"].strip()
 
     try: 
         x = float(registro["x_25830"])

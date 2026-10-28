@@ -30,7 +30,7 @@ SUBAREA_A_AMBITO = {
 def leer_fuente() -> list[dict]:
     """PASO 1 (wrapper): lee el JSON y lo devuelve como lista de diccionarios."""
     # TODOfile
-    file = open(ORIGEN, enconding="utf-8")
+    file = open(ORIGEN, encoding="utf-8")
     return json.load(file)
 
 #Hacer el Mapping Semántico
