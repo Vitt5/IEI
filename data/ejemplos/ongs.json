@@ -1,5 +1,0 @@
-{"ongs": [
-  {"nombre": "Médicos Sin Fronteras Barcelona", "ambito": "Salud", "descripcion": "Asistencia médica humanitaria", "direccion": "Carrer de Zamora 54", "municipio": "Barcelona", "provincia": "Barcelona", "codigo_postal": "08005", "lat": 41.3874, "lon": 2.1686, "web": "https://www.msf.es"},
-  {"nombre": "Ayuda en Acción Sevilla", "ambito": "Educación y formación", "descripcion": "Cooperación y educación", "direccion": "Calle Sierpes 10", "municipio": "Sevilla", "provincia": "Sevilla", "codigo_postal": "41004", "lat": 37.3891, "lon": -5.9845, "web": "https://ayudaenaccion.org"},
-  {"nombre": "Casa de la Mujer Zaragoza", "ambito": "Mujer", "descripcion": "Igualdad y atención a mujeres", "direccion": "Calle Don Juan de Aragón 2", "municipio": "Zaragoza", "provincia": "Zaragoza", "codigo_postal": "50001", "lat": 41.6488, "lon": -0.8891, "web": ""}
-]}
