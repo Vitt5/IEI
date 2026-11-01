@@ -1,6 +1,6 @@
 """Extractor Catalunya (fuente XML)."""
 from ongfinder.extractors.comun import DATA
-import xmltodict
+import xml.etree.ElementTree as ET
 
 ORIGEN = DATA / "Entitats_ONGD_pretty.xml"
 

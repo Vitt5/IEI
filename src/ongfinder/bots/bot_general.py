@@ -1,3 +1,4 @@
+"""Bot general de enriquecimiento geográfico mediante Web Scraping (Selenium)."""
 import re
 import time
 from selenium import webdriver
@@ -9,19 +10,23 @@ from selenium.common.exceptions import TimeoutException
 driver = None
 ESPERA = 15
 
+# =====================================================================
+# 1. GESTIÓN WEB DRIVER.
+# =====================================================================
 
 def get_driver():
+    """Devuelve la instancia activa de Firefox o crea una nueva con la configuración adecuada."""
     global driver
     if driver is None:
         opts = webdriver.FirefoxOptions()
-        # Rechazar geolocalización automáticamente para evitar que el navegador se bloquee esperando permisos
+        # Rechaza permisos de geolocalización para que no salte ventana emergente
         opts.set_preference("permissions.default.geo", 2)
         driver = webdriver.Firefox(options=opts)
     return driver
 
 
 def cerrar_cookies(d):
-    """Cierra banners de cookies comunes. Si no hay banner, no hace nada."""
+    """Cierra banners de cookies habituales si aparecen en pantalla."""
     selectores = [
         (By.CSS_SELECTOR, "button.fc-cta-consent, .fc-primary-button"),
         (By.ID, "onetrust-accept-btn-handler"),
@@ -35,15 +40,28 @@ def cerrar_cookies(d):
             continue
 
 
+def cerrar_bot():
+    """Cierra el navegador y libera la memoria RAM."""
+    global driver
+    if driver is not None:
+        driver.quit()
+        driver = None
+
+
+# =====================================================================
+# 2. MÉTODOS DE SCRAPING 
+# =====================================================================
+
 def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: str = ""):
+    """Scraping en coordenadas-gps.com para obtener (latitud, longitud)."""
     d = get_driver()
-    texto = ", ".join(p for p in [direccion, localidad, provincia, "España"] if p)
+    texto = ", ".join(p for p in [direccion, localidad, provincia, "España"] if p) #quita si hay 2 ",", como que localidad, provincia o alguna de esta no esta, para hacer la búsqueda más limpia.
 
     try:
         d.get("https://www.coordenadas-gps.com/")
         cerrar_cookies(d)
 
-        # Si WebGL falla en Selenium, mockeamos gl_map para que la web pueda rellenar los inputs
+        # Si WebGL falla en Selenium, mockeamos gl_map para que la web no se congele
         d.execute_script("""
             if (typeof window.gl_map === 'undefined' || window.gl_map === null) {
                 window.gl_map = { setCenter: function() {}, addControl: function() {}, scrollZoom: { disable: function() {} }, on: function() {} };
@@ -57,84 +75,80 @@ def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: 
         caja.clear()
         caja.send_keys(texto)
 
-        # Botón específico de búsqueda por dirección
         boton = WebDriverWait(d, ESPERA).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, "button[onclick='codeAddress()']"))
         )
         d.execute_script("arguments[0].click();", boton)
 
-        # Esperar a que el valor de latitud no esté vacío ni sea el valor por defecto (NYC: 40.7127837)
         def coordenadas_listas(driver_):
             val = driver_.find_element(By.ID, "latitude").get_attribute("value")
-            return val and val != "40.7127837"
+            return val and val != "40.7127837" #ese número es el q esta predefinido para la caja. Comprobar q sea difere (de m ddddd d dd dddddfdfdfdfdfdfddfd)
 
         WebDriverWait(d, ESPERA).until(coordenadas_listas)
-        time.sleep(4)
+        time.sleep(3)
 
         lat = float(d.find_element(By.ID, "latitude").get_attribute("value").replace(",", "."))
         lon = float(d.find_element(By.ID, "longitude").get_attribute("value").replace(",", "."))
         return lat, lon
 
     except Exception as e:
-        print(f"⚠️ No se pudo geolocalizar '{texto}': {type(e).__name__}: {e}")
-        d.save_screenshot("error_coordenadas.png")
+        print(f"[!] No se pudo geolocalizar '{texto}': {type(e).__name__}: {e}")
         return None
 
+
 def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str | None:
-    """Obtiene el código postal haciendo scraping en la web pública de OpenStreetMap."""
-    global driver
-    if driver is None:
-        driver= webdriver.Firefox();
-    
+    """Scraping en la interfaz web de OpenStreetMap para extraer el código postal."""
+    d = get_driver()  # Reutilizamos el mismo navegador
     try:
-        # Entrar en la web de geolocalización inversa con las coordenadas
         url = f"https://nominatim.openstreetmap.org/ui/reverse.html?lat={lat}&lon={lon}"
-        driver.get(url)
+        d.get(url)
         time.sleep(2)
 
-        # Leer resultados que muestra la página
-        cuerpo = driver.find_element(By.TAG_NAME, "body").text
-
-        # Buscamos con una expresión regular 5 dígitos seguidos (código postal español)
+        cuerpo = d.find_element(By.TAG_NAME, "body").text
         match = re.search(r"\b\d{5}\b", cuerpo)
         if match:
             return match.group(0)
 
     except Exception as e:
-        print(f" No se pudo obtener CP para ({lat}, {lon}): {e}")
+        print(f"[!] No se pudo obtener CP para ({lat}, {lon}): {e}")
 
     return None
 
 
-def cerrar_bot():
-    """Cierra el navegador al terminar."""
-    global driver
-    if driver is not None:
-        driver.quit()
-        driver = None
+# =====================================================================
+# 3. ORQUESTACIÓN Y ENRIQUECIMIENTO (Alto nivel: opera sobre el esquema global)
+# =====================================================================
+
+def enriquecer_registro(r: dict) -> dict:
+    """Enriquece un registro del esquema global rellenando coordenadas y/o CP si faltan."""
+    # 1. Si no tiene coordenadas pero tiene dirección -> geocodificación directa
+    if (r.get("latitud") is None or r.get("longitud") is None) and r.get("direccion"):
+        coords = coordenadas_desde_direccion(r["direccion"], r.get("localidad", ""), r.get("provincia", ""))
+        if coords:
+            r["latitud"], r["longitud"] = coords
+
+    # 2. Si no tiene código postal pero ya tiene coordenadas -> geocodificación inversa
+    if not r.get("codigo_postal") and r.get("latitud") is not None and r.get("longitud") is not None:
+        cp = codigo_postal_desde_coordenadas(r["latitud"], r["longitud"])
+        if cp:
+            r["codigo_postal"] = cp
+
+    return r
 
 
-if __name__ == "__main__":
-    print("\n" + "=" * 50)
-    print("🚀 INICIANDO PRUEBA AISLADA DEL BOT")
-    print("=" * 50)
+def enriquecer_registros(registros: list[dict], limite: int | None = None) -> list[dict]:
+    """Enriquece una lista de registros asegurando que el navegador siempre se cierre al final."""
+    total = len(registros) if limite is None else min(len(registros), limite)
+    print(f"\n[+] Iniciando enriquecimiento con bot ({total} registros a procesar)...")
 
-    # 1. Probar coordenadas -> Código Postal (lo que necesita la Comunitat Valenciana)
-    lat_valencia, lon_valencia = 39.4532543, -0.3910983
-    print(f"\n1. Probando Código Postal para ({lat_valencia}, {lon_valencia})...")
-    cp = codigo_postal_desde_coordenadas(lat_valencia, lon_valencia)
-    print(f"   👉 Código Postal devuelto: {cp}")
-    
+    try:
+        a_procesar = registros[:limite] if limite is not None else registros
+        for i, r in enumerate(a_procesar, start=1):
+            print(f"[{i}/{total}] Enriqueciendo: {r.get('nombre', '')[:40]}...")
+            enriquecer_registro(r)
+            time.sleep(1)  # Pausa de cortesía para no saturar los servidores
+    finally:
+        cerrar_bot()  # Garantiza que Firefox no se quede abierto como proceso huérfano
 
-    # 2. Probar Dirección -> Coordenadas (lo que necesita Canarias/Catalunya)
-    calle = "Calle de Benimodo,"
-    ciudad = "Valencia"
-    print(f"\n2. Probando Coordenadas para '{calle}, {ciudad}'...")
-    coords = coordenadas_desde_direccion(calle, "Valencia")
-    print(f"   👉 Coordenadas devueltas: {coords}")
-
-    # 3. Cerrar el navegador
-    cerrar_bot()
-    print("\n" + "=" * 50)
-    print("✅ PRUEBA COMPLETADA")
-    print("=" * 50 + "\n")
+    print("[+] Enriquecimiento completado con exito.\n")
+    return registros

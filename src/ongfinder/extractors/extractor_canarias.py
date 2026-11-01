@@ -27,59 +27,73 @@ SUBAREA_A_AMBITO = {
         "CULTURA_Y_DESARROLLO_COMUNITARIO",
 }
 
+
+def limpiar(campo: str | None) -> str:
+    """Convierte None, cadenas vacías y el valor centinela '_U' de Canarias en ''."""
+    if not campo or campo.strip() == "_U":
+        return ""
+    return campo.strip()
+
+
 def leer_fuente() -> list[dict]:
     """PASO 1 (wrapper): lee el JSON y lo devuelve como lista de diccionarios."""
-    # TODOfile
-    file = open(ORIGEN, encoding="utf-8")
-    return json.load(file)
+    with open(ORIGEN, encoding="utf-8") as f:
+        return json.load(f)
 
-#Hacer el Mapping Semántico
+
+def getDireccion(registro: dict) -> str:
+    """Construye una dirección limpia concatenando únicamente las partes no vacías."""
+    tipo_via = limpiar(registro.get("direccion_tipo_via"))
+    nombre_via = limpiar(registro.get("direccion_nombre_via"))
+    numero = limpiar(registro.get("direccion_numero"))
+    complemento = limpiar(registro.get("direccion_complemento"))
+
+    partes = []
+    via = f"{tipo_via} {nombre_via}".strip()
+    if via:
+        partes.append(via)
+    if numero:
+        partes.append(numero)
+    if complemento:
+        partes.append(complemento)
+
+    return ", ".join(partes)
+
+
+def getAmbito(registro: dict) -> str | None:
+    """Obtiene el ámbito canónico según el enum oficial a partir de area o subárea."""
+    area = limpiar(registro.get("area_nombre"))
+    if not area:
+        return None
+
+    if area == "Varios":
+        subarea = limpiar(registro.get("subarea_nombre"))
+        return SUBAREA_A_AMBITO.get(subarea)
+
+    return AREA_A_AMBITO.get(area)
+
+
 def mapear(registro: dict) -> dict | None:
     """PASO 2: convierte un registro del JSON al esquema global. Devuelve None si no vale."""
-    nombre = registro.get("denominacion").strip()
+    nombre = limpiar(registro.get("denominacion"))
+    localidad = limpiar(registro.get("direccion_municipio_nombre"))
+    provincia = limpiar(registro.get("direccion_provincia_nombre"))
     ambito = getAmbito(registro)
-    if not ambito: return None
-    direccion = getDireccion(registro)
-    contacto = limpiar(registro.get("telefono_1").strip())
-    url = limpiar(registro.get("pagina_web").strip())
-    localidad = registro.get("direccion_municipio_nombre").strip()
-    provincia = registro.get("direccion_provincia_nombre").strip()
+
+    # La BD exige obligatoriamente nombre, localidad, provincia y ámbito válido. Si algun campo no tiene valor, no se meterá a la BD
+    if not nombre or not localidad or not provincia or ambito is None:
+        return None
+
     return {
         "nombre": nombre,
         "ambito": ambito,
-        "direccion": direccion,
-        "codigo_postal": None,
-        "longitud": None,
-        "latitud": None,
+        "direccion": getDireccion(registro),
+        "codigo_postal": "",  # Canarias no incluye CP en origen
+        "longitud": None,     # Canarias no incluye coordenadas en origen
+        "latitud": None,      # Canarias no incluye coordenadas en origen
         "descripcion": "",
-        "contacto": contacto,
-        "url": url,
-        "localidad_nombre": localidad,
-        "provincia_nombre": provincia
+        "contacto": limpiar(registro.get("telefono_1")),
+        "url": limpiar(registro.get("pagina_web")),
+        "localidad": localidad,
+        "provincia": provincia,
     }
-
-#Obtener la direccion única
-def getDireccion(registro: dict):
-    tipo_via = registro.get("direccion_tipo_via").strip()
-    nombre_via = registro.get("direccion_nombre_via").strip()
-    direccion_numero = registro.get("direccion_numero").strip()
-    direccion_complemento = limpiar(registro.get("direccion_complemento").strip())
-    
-    direccion = tipo_via + " "+ nombre_via + ", "+ direccion_numero + ", "+ direccion_complemento
-    return direccion
-
-#Obtener el ámbito
-def getAmbito(registro: dict):
-    area = limpiar(registro.get("area_nombre").strip)
-    if area == "": return None
-    elif area != "Varios" and area != "Varios": return AREA_A_AMBITO.get(area)
-    else: 
-        subarea = limpiar(registro.get("subarea_nombre").strip)
-        return SUBAREA_A_AMBITO.get(subarea)
-        
-
-
-#Limpiar cuando el campo es vacio "_U"
-def limpiar(campo: str):
-    if campo == "_U" or not campo:
-        return ""
