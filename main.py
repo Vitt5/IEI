@@ -12,21 +12,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
 
-from ongfinder.bots.botCV import completar_cp
+from ongfinder.bots.bot_general import cerrar_bot, completar
 from ongfinder.extractors import extractor_canarias, extractor_cat, extractor_cv
 from ongfinder.extractors.comun import guardar_json
 
 EXTRACTORES = {"cv": extractor_cv, "canarias": extractor_canarias, "cat": extractor_cat}
 
-for nombre, extractor in EXTRACTORES.items():
-    origen = extractor.leer_fuente()
-    guardar_json(origen, f"{nombre}_origen.json")
+try:
+    for nombre, extractor in EXTRACTORES.items():
+        origen = extractor.leer_fuente()
+        guardar_json(origen, f"{nombre}_origen.json")
 
-    globales = [r for r in map(extractor.mapear, origen) if r is not None]
+        globales = [r for r in map(extractor.mapear, origen) if r is not None]
 
-    # para el CP de la CV
-    if nombre == "cv":
-        globales = completar_cp(globales) # (globales[:5])  para hacer pruebas de solo 5
-    guardar_json(globales, f"{nombre}.json")
+        # coordenadas y CP que le falten a cada registro, sea de la fuente que sea
+        globales = completar(globales) # (globales[:5])  para hacer pruebas de solo 5
+        guardar_json(globales, f"{nombre}.json")
 
-    print(f"{nombre}: {len(origen)} leídos, {len(globales)} mapeados")
+        print(f"{nombre}: {len(origen)} leídos, {len(globales)} mapeados")
+finally:
+    cerrar_bot()   # cierra Firefox aunque algo falle a mitad

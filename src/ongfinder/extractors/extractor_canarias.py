@@ -42,39 +42,42 @@ def mapear(registro: dict) -> dict | None:
     direccion = getDireccion(registro)
     contacto = limpiar(registro.get("telefono_1").strip())
     url = limpiar(registro.get("pagina_web").strip())
-    localidad = registro.get("direccion_municipio_nombre").strip()
-    provincia = registro.get("direccion_provincia_nombre").strip()
+    localidad = limpiar(registro.get("direccion_municipio_nombre").strip())
+    provincia = limpiar(registro.get("direccion_provincia_nombre").strip())
+    if not nombre or not localidad or not provincia: return None
     return {
         "nombre": nombre,
         "ambito": ambito,
         "direccion": direccion,
-        "codigo_postal": None,
+        "codigo_postal": "",      # no viene en el JSON
         "longitud": None,
         "latitud": None,
         "descripcion": "",
         "contacto": contacto,
         "url": url,
-        "localidad_nombre": localidad,
-        "provincia_nombre": provincia
+        "localidad": localidad,
+        "provincia": provincia
     }
 
 #Obtener la direccion única
 def getDireccion(registro: dict):
-    tipo_via = registro.get("direccion_tipo_via").strip()
-    nombre_via = registro.get("direccion_nombre_via").strip()
-    direccion_numero = registro.get("direccion_numero").strip()
+    tipo_via = limpiar(registro.get("direccion_tipo_via").strip())
+    nombre_via = limpiar(registro.get("direccion_nombre_via").strip())
+    direccion_numero = limpiar(registro.get("direccion_numero").strip())
     direccion_complemento = limpiar(registro.get("direccion_complemento").strip())
-    
-    direccion = tipo_via + " "+ nombre_via + ", "+ direccion_numero + ", "+ direccion_complemento
+
+    # Solo se unen las partes que tienen valor, para no dejar comas o espacios sueltos
+    via = " ".join(p for p in [tipo_via, nombre_via] if p)
+    direccion = ", ".join(p for p in [via, direccion_numero, direccion_complemento] if p)
     return direccion
 
 #Obtener el ámbito
 def getAmbito(registro: dict):
-    area = limpiar(registro.get("area_nombre").strip)
+    area = limpiar(registro.get("area_nombre").strip())
     if area == "": return None
     elif area != "Varios" and area != "Varios": return AREA_A_AMBITO.get(area)
     else: 
-        subarea = limpiar(registro.get("subarea_nombre").strip)
+        subarea = limpiar(registro.get("subarea_nombre").strip())
         return SUBAREA_A_AMBITO.get(subarea)
         
 
@@ -83,3 +86,4 @@ def getAmbito(registro: dict):
 def limpiar(campo: str):
     if campo == "_U" or not campo:
         return ""
+    return campo
