@@ -13,6 +13,10 @@ SECTOR_A_AMBITO = {
     "POBLACIÓN EN GENERAL Y COLECTIVOS SOCIALMENTE DESFAVORECIDOS": "INCLUSION_SOCIAL",
 }
 
+##Primeros 2 dígitos del CP de la comunidad (Alicante, Castellón, Valencia). Un CP que no
+##empiece así es de otra comunidad y el registro se descarta en main.py
+PREFIJOS_CP = ("03", "12", "46")
+
 ##ruta del dataset original (CSV) que se va a procesar
 ORIGEN = DATA / "entidades_CV.csv"
 
@@ -41,14 +45,17 @@ def mapear(registro: dict) -> dict | None:
     
     contacto =  registro["telefono"].strip() + " // " + registro["email"].strip()
 
-    try: 
+    reparaciones = []
+    try:
         x = float(registro["x_25830"])
         y = float(registro["y_25830"])
         longitud, latitud = UTM_A_GRADOS.transform(x, y)
+        reparaciones.append(f"coordenadas UTM ({x:.0f}, {y:.0f}) convertidas a grados "
+                            f"(lat {latitud:.6f}, lon {longitud:.6f})")
 
     except ValueError: # por si alguna esta mal puesta
         longitud, latitud = None, None
-    
+
     return {
         "nombre": nombre,
         "ambito": ambito,
@@ -61,4 +68,5 @@ def mapear(registro: dict) -> dict | None:
         "url": "",                # Se deja vacio no es indispensable
         "localidad": localidad,
         "provincia": provincia,
+        "reparaciones": reparaciones,   # no va a la BD: main.py lo muestra por pantalla
     }
