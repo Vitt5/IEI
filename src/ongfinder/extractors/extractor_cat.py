@@ -11,6 +11,8 @@ PREFIJO_A_PROVINCIA = {
     "25": "Lleida",
     "43": "Tarragona",
 }
+# Primeros 2 dígitos del CP de la comunidad. Un CP que no empiece así se descarta en main.py
+PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)
 
 
 def leer_fuente() -> list[dict]:
@@ -28,17 +30,27 @@ def leer_fuente() -> list[dict]:
 def mapear(registro: dict) -> dict | None:
     """PASO 2: convierte un registro del XML al esquema global. Devuelve None si no vale."""
     nombre = registro["nom_de_l_entitat"].strip()
-    localidad = separar_palabras(registro["municipi"].strip())
+    municipi = registro["municipi"].strip()
+    localidad = separar_palabras(municipi)
+    adreca = registro["adre_a"].strip()
+    direccion = separar_palabras(adreca)
     codigo_postal = registro["codi_postal"].strip()
     provincia = PREFIJO_A_PROVINCIA.get(codigo_postal[:2])   # None si el CP es de fuera de Catalunya
 
     if not nombre or not localidad or not provincia:
         return None
 
+    # Se informa de cada campo al que se le han separado las palabras
+    reparaciones = []
+    for campo, original, separado in [("localidad", municipi, localidad), ("direccion", adreca, direccion)]:
+        if original != separado:
+            reparaciones.append(f"{campo} '{original}' venía con las palabras juntas -> '{separado}' "
+                                f"(se asume que cada mayúscula marca el inicio de una palabra)")
+
     return {
         "nombre": nombre,
         "ambito": None,           # no viene en el XML: lo asignará el bot de la IA desde main
-        "direccion": separar_palabras(registro["adre_a"].strip()),
+        "direccion": direccion,
         "codigo_postal": codigo_postal,
         "longitud": None,         # no vienen en el XML: las busca bot_general desde main
         "latitud": None,
@@ -47,6 +59,7 @@ def mapear(registro: dict) -> dict | None:
         "url": registro["web"].strip(),
         "localidad": localidad,
         "provincia": provincia,
+        "reparaciones": reparaciones,   # no va a la BD: main.py lo muestra por pantalla
     }
 
 

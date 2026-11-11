@@ -5,6 +5,15 @@ from ongfinder.extractors.comun import DATA
 
 ORIGEN = DATA / "datos-abiertos-csv-segundo-trimestre26.json"
 
+# Primeros 2 dígitos del CP de la comunidad (Las Palmas, Santa Cruz de Tenerife). Un CP que no
+# empiece así es de otra comunidad y el registro se descarta en main.py
+PREFIJOS_CP = ("35", "38")
+
+# Campos que usa mapear() y pueden venir como "_U" (vacío). Se usan para informar de la reparación
+CAMPOS_CON_U = ["direccion_tipo_via", "direccion_nombre_via", "direccion_numero",
+                "direccion_complemento", "telefono_1", "pagina_web",
+                "direccion_municipio_nombre", "direccion_provincia_nombre"]
+
 # Mapeo de area_nombre al enum oficial de ámbitos
 AREA_A_AMBITO = {
     "Tercera Edad": "MAYORES",
@@ -45,6 +54,11 @@ def mapear(registro: dict) -> dict | None:
     localidad = limpiar(registro.get("direccion_municipio_nombre").strip())
     provincia = limpiar(registro.get("direccion_provincia_nombre").strip())
     if not nombre or not localidad or not provincia: return None
+
+    # Campos usados que venían como "_U" y limpiar() ha dejado en blanco
+    vacios = [c for c in CAMPOS_CON_U if registro.get(c, "").strip() == "_U"]
+    reparaciones = [f"valor '_U' convertido a vacío en: {', '.join(vacios)}"] if vacios else []
+
     return {
         "nombre": nombre,
         "ambito": ambito,
@@ -56,7 +70,8 @@ def mapear(registro: dict) -> dict | None:
         "contacto": contacto,
         "url": url,
         "localidad": localidad,
-        "provincia": provincia
+        "provincia": provincia,
+        "reparaciones": reparaciones,   # no va a la BD: main.py lo muestra por pantalla
     }
 
 #Obtener la direccion única
