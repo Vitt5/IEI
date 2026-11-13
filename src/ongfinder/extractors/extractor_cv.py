@@ -29,6 +29,27 @@ def leer_fuente() -> list[dict]:
     return list(datos_csv)
 
 
+def motivo_descarte_mapeo(registro: dict) -> str | None:
+    """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido."""
+    nombre = registro.get("nombre", "").strip()
+    if not nombre:
+        return "sin nombre / denominación vacía"
+    localidad = registro.get("municipio", "").strip()
+    if not localidad:
+        return "sin localidad / municipio"
+    provincia = registro.get("provincia", "").strip()
+    if not provincia:
+        return "sin provincia"
+    sector = registro.get("sector", "").strip()
+    if not sector:
+        return "sin sector / ámbito"
+    if sector not in SECTOR_A_AMBITO:
+        return f"sector/ámbito no contemplado ({sector})"
+    if not registro.get("telefono", "").strip() and not registro.get("email", "").strip():
+        return "sin datos de contacto (teléfono o email)"
+    return None
+
+
 def mapear(registro: dict) -> dict | None:
     """PASO 2: convierte un registro del CSV al esquema global. Devuelve None si no vale."""
     # TODO

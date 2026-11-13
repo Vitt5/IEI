@@ -5,11 +5,19 @@ Por cada fuente guarda en data/extraidos/:
   <fuente>.json             -> registros en el esquema global, ya completados por el bot
   <fuente>_descartados.json -> registros que no entran en la BD y el motivo
 
-Por pantalla informa de los registros reparados (y qué se arregló) y de los descartados.
+Por pantalla informa de los registros procesados en orden, indicando si han sido
+añadidos con sus reparaciones o rechazados con su motivo.
 """
 import re
 import sys
 from pathlib import Path
+
+# Asegurar codificación UTF-8 en stdout para terminales Windows
+if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
@@ -24,7 +32,7 @@ EXTRACTORES = {"cv": extractor_cv, "canarias": extractor_canarias, "cat": extrac
 
 # Nº de registros por fuente que se procesan (bot + BD). Sirve para probar con los datasets
 # grandes de ahora sin esperar horas al bot. Poner None para procesarlos todos.
-LIMITE_PRUEBAS = 5
+LIMITE_PRUEBAS = None
 
 
 def motivo_descarte(registro: dict, prefijos_cp: tuple) -> str | None:
@@ -67,22 +75,32 @@ def completar_e_informar(registros: list[dict]) -> list[dict]:
     return registros
 
 
-def informar_reparados(registros: list[dict]) -> None:
-    """Muestra por pantalla cada registro reparado y qué se le ha arreglado."""
-    for r in registros:
-        if r["reparaciones"]:
-            print(f"   reparado: {r['nombre']}")
-            for reparacion in r["reparaciones"]:
-                print(f"      - {reparacion}")
-
-
 try:
     init_db()   # crea las tablas si no existen (es idempotente)
     for nombre, extractor in EXTRACTORES.items():
         origen = extractor.leer_fuente()
         guardar_json(origen, f"{nombre}_origen.json")
 
-        globales = [r for r in map(extractor.mapear, origen) if r is not None]
+        # Diccionario para rastrear el resultado de cada registro por su índice original
+        seguimiento: dict[int, dict] = {}
+        globales = []
+        descartados_mapeo = []
+
+        for idx, r_orig in enumerate(origen):
+            r_map = extractor.mapear(r_orig)
+            if r_map is not None:
+                r_map["orig_idx"] = idx
+                globales.append(r_map)
+            else:
+                motivo = getattr(extractor, "motivo_descarte_mapeo", lambda r: "descartado en mapeo")(r_orig)
+                nom = (r_orig.get("denominacion") or r_orig.get("nombre") or r_orig.get("nom_de_l_entitat") or "").strip()
+                if not nom:
+                    nif = r_orig.get("nif") or r_orig.get("cif_entitat") or ""
+                    nom = f"Entidad sin denominación (NIF: {nif})" if nif else "Entidad sin nombre"
+                descarte = {"nombre": nom, "motivo": motivo, "orig_idx": idx}
+                descartados_mapeo.append(descarte)
+                seguimiento[idx] = {"estado": "rechazado", "nombre": nom, "motivo": motivo}
+
         mapeados = len(globales)
         if LIMITE_PRUEBAS is not None:
             globales = globales[:LIMITE_PRUEBAS]
@@ -92,22 +110,65 @@ try:
 
         # Sin ámbito no se puede cargar (columna NOT NULL), así que se descarta antes de gastar
         # tiempo en el bot de coordenadas
-        con_ambito = [r for r in globales if r["ambito"] is not None]
-        sin_ambito = [{**r, "motivo": "sin ámbito"} for r in globales if r["ambito"] is None]
+        con_ambito = []
+        sin_ambito = []
+        for r in globales:
+            idx = r.get("orig_idx")
+            if r["ambito"] is not None:
+                con_ambito.append(r)
+            else:
+                d = {**r, "motivo": "sin ámbito"}
+                sin_ambito.append(d)
+                if idx is not None:
+                    seguimiento[idx] = {"estado": "rechazado", "nombre": r["nombre"], "motivo": "sin ámbito"}
 
-        # coordenadas y CP que le falten a cada registro, sea de la fuente que sea
+        # Coordenadas y CP que le falten a cada registro, sea de la fuente que sea
         con_ambito = completar_e_informar(con_ambito)
         guardar_json(con_ambito, f"{nombre}.json")
 
-        validos, descartados = separar_validos(con_ambito, extractor.PREFIJOS_CP)
-        descartados = sin_ambito + descartados
+        validos, descartados_cp = separar_validos(con_ambito, extractor.PREFIJOS_CP)
+        for d in descartados_cp:
+            idx = d.get("orig_idx")
+            if idx is not None:
+                seguimiento[idx] = {"estado": "rechazado", "nombre": d["nombre"], "motivo": d["motivo"]}
+
+        for v in validos:
+            idx = v.get("orig_idx")
+            if idx is not None:
+                seguimiento[idx] = {
+                    "estado": "anadido",
+                    "nombre": v["nombre"],
+                    "reparaciones": v.get("reparaciones", []),
+                }
+
+        descartados = descartados_mapeo + sin_ambito + descartados_cp
         guardar_json(descartados, f"{nombre}_descartados.json")
 
         cargados = upsert_records(validos)
-        print(f"{nombre}: {len(origen)} leídos, {mapeados} mapeados, {len(globales)} procesados, "
-              f"{cargados} cargados en la BD, {len(descartados)} descartados")
-        informar_reparados(globales)
-        for d in descartados:
-            print(f"   descartado: {d['nombre']} -> {d['motivo']}")
+
+        nombre_comunidad = {
+            "cv": "Comunitat Valenciana",
+            "canarias": "Canarias",
+            "cat": "Catalunya",
+        }.get(nombre, nombre.upper())
+
+        print(f"\n{'='*75}")
+        print(f"Comunidad Autónoma: {nombre_comunidad}")
+        print(f"  Datos leídos: {len(origen)} | Mapeados: {mapeados} | Procesados: {len(globales)} | "
+              f"Cargados en la BD: {cargados} | Descartados: {len(descartados)}")
+        print(f"{'-'*75}")
+
+        # Listar los datos en el orden en que salieron del origen
+        for idx in range(len(origen)):
+            if idx not in seguimiento:
+                continue
+            item = seguimiento[idx]
+            if item["estado"] == "anadido":
+                print(f" [✓] Añadido: {item['nombre']}")
+                for rep in item.get("reparaciones", []):
+                    print(f"       - {rep}")
+            else:
+                print(f" [✗] Rechazado: {item['nombre']} -> {item['motivo']}")
+        print(f"{'='*75}")
 finally:
     cerrar_bot()   # cierra Firefox aunque algo falle a mitad

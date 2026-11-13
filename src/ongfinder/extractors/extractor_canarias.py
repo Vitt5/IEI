@@ -82,6 +82,33 @@ def getAmbito(registro: dict) -> str | None:
     return AREA_A_AMBITO.get(area)
 
 
+def motivo_descarte_mapeo(registro: dict) -> str | None:
+    """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido."""
+    nombre = limpiar(registro.get("denominacion"))
+    if not nombre:
+        return "sin nombre / denominación vacía"
+    localidad = limpiar(registro.get("direccion_municipio_nombre"))
+    if not localidad:
+        return "sin localidad / municipio"
+    provincia = limpiar(registro.get("direccion_provincia_nombre"))
+    if not provincia:
+        return "sin provincia"
+
+    area = limpiar(registro.get("area_nombre"))
+    if not area:
+        return "sin área / ámbito"
+    if area == "Varios":
+        subarea = limpiar(registro.get("subarea_nombre"))
+        if not subarea:
+            return "sin subámbito (subárea no especificada)"
+        if subarea not in SUBAREA_A_AMBITO:
+            return f"subámbito no contemplado ({subarea})"
+    elif area not in AREA_A_AMBITO:
+        return f"ámbito no contemplado ({area})"
+
+    return None
+
+
 def mapear(registro: dict) -> dict | None:
     """PASO 2: convierte un registro del JSON al esquema global. Devuelve None si no vale."""
     nombre = limpiar(registro.get("denominacion"))

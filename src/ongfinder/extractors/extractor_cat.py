@@ -1,6 +1,8 @@
 """Extractor Catalunya (fuente XML)."""
-from ongfinder.extractors.comun import DATA
+import re
 import xml.etree.ElementTree as ET
+
+from ongfinder.extractors.comun import DATA
 
 ORIGEN = DATA / "Entitats_ONGD_pretty.xml"
 
@@ -25,6 +27,25 @@ def leer_fuente() -> list[dict]:
             registro[hijo.tag]=hijo.text or ""
         registros.append(registro)
     return registros
+
+
+def motivo_descarte_mapeo(registro: dict) -> str | None:
+    """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido."""
+    nombre = registro.get("nom_de_l_entitat", "").strip()
+    if not nombre:
+        return "sin nombre / denominación vacía"
+    localidad = separar_palabras(registro.get("municipi", "").strip())
+    if not localidad:
+        return "sin localidad / municipio"
+    codigo_postal = registro.get("codi_postal", "").strip()
+    provincia = PREFIJO_A_PROVINCIA.get(codigo_postal[:2])
+    if not provincia:
+        if not codigo_postal:
+            return "sin código postal"
+        if not re.fullmatch(r"\d{5}", codigo_postal):
+            return f"código postal mal formado ({codigo_postal})"
+        return f"código postal de otra comunidad o prefijo no catalán ({codigo_postal})"
+    return None
 
 
 def mapear(registro: dict) -> dict | None:

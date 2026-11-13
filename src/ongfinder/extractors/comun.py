@@ -11,7 +11,7 @@ CAMPOS = ["nombre", "ambito", "direccion", "codigo_postal", "longitud", "latitud
 
 
 # Campos de trabajo que solo se muestran por terminal: no se escriben en los JSON
-SOLO_TERMINAL = {"reparaciones"}
+SOLO_TERMINAL = {"reparaciones", "orig_idx"}
 
 
 def guardar_json(datos, nombre_fichero: str) -> None:
