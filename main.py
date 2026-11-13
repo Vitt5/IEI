@@ -61,6 +61,50 @@ def separar_validos(registros: list[dict], prefijos_cp: tuple) -> tuple[list[dic
     return validos, descartados
 
 
+def separar_por_ambito(registros: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Separa los registros con ámbito válido de los que no tienen (sin ámbito).
+
+    Sin ámbito no se pueden cargar en la BD (columna NOT NULL), por lo que se descartan
+    antes de gastar tiempo en el bot de geocodificación.
+    """
+    con_ambito, sin_ambito = [], []
+    for r in registros:
+        if r.get("ambito") is not None:
+            con_ambito.append(r)
+        else:
+            sin_ambito.append({**r, "motivo": "sin ámbito"})
+    return con_ambito, sin_ambito
+
+
+def separar_duplicados_identicos(registros: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Separa los registros únicos de aquellos que son clones 100% idénticos a uno ya visto.
+
+    Compara todos y cada uno de los campos del registro original.
+    Devuelve (unicos, duplicados), donde cada registro incluye 'orig_idx' con su posición original.
+    """
+    vistos = set()
+    unicos, duplicados = [], []
+
+    for idx, r in enumerate(registros):
+        clave_exacta = tuple(sorted((k, str(v).strip()) for k, v in r.items()))
+        if clave_exacta in vistos:
+            nom = (r.get("denominacion") or r.get("nombre") or r.get("nom_de_l_entitat") or "").strip()
+            if not nom:
+                nif = r.get("nif") or r.get("cif_entitat") or ""
+                nom = f"Entidad sin denominación (NIF: {nif})" if nif else "Entidad sin nombre"
+            duplicados.append({
+                **r,
+                "nombre": nom,
+                "motivo": "registro duplicado idéntico (todos sus datos son iguales a uno anterior)",
+                "orig_idx": idx,
+            })
+        else:
+            vistos.add(clave_exacta)
+            unicos.append({**r, "orig_idx": idx})
+
+    return unicos, duplicados
+
+
 def completar_e_informar(registros: list[dict]) -> list[dict]:
     """Llama al bot y anota en "reparaciones" los valores que faltaban y ha conseguido rellenar."""
     faltaba = [(r["latitud"] is None, not r["codigo_postal"]) for r in registros]
@@ -81,12 +125,20 @@ try:
         origen = extractor.leer_fuente()
         guardar_json(origen, f"{nombre}_origen.json")
 
+        # 1. Separar registros idénticos (clones con todos los datos iguales a uno previo)
+        unicos, duplicados_identicos = separar_duplicados_identicos(origen)
+
         # Diccionario para rastrear el resultado de cada registro por su índice original
         seguimiento: dict[int, dict] = {}
+        for d in duplicados_identicos:
+            seguimiento[d["orig_idx"]] = {"estado": "rechazado", "nombre": d["nombre"], "motivo": d["motivo"]}
+
         globales = []
         descartados_mapeo = []
 
-        for idx, r_orig in enumerate(origen):
+        # 2. Mapear solo los registros únicos
+        for r_orig in unicos:
+            idx = r_orig["orig_idx"]
             r_map = extractor.mapear(r_orig)
             if r_map is not None:
                 r_map["orig_idx"] = idx
@@ -105,22 +157,15 @@ try:
         if LIMITE_PRUEBAS is not None:
             globales = globales[:LIMITE_PRUEBAS]
 
-        # La IA pone el ámbito a los registros que no lo traen (hoy, los de Cataluña)
+        # La IA pone el ámbito a los registros que no lo traen (los de Cataluña)
         globales = asignar_ambitos(globales)
 
-        # Sin ámbito no se puede cargar (columna NOT NULL), así que se descarta antes de gastar
-        # tiempo en el bot de coordenadas
-        con_ambito = []
-        sin_ambito = []
-        for r in globales:
-            idx = r.get("orig_idx")
-            if r["ambito"] is not None:
-                con_ambito.append(r)
-            else:
-                d = {**r, "motivo": "sin ámbito"}
-                sin_ambito.append(d)
-                if idx is not None:
-                    seguimiento[idx] = {"estado": "rechazado", "nombre": r["nombre"], "motivo": "sin ámbito"}
+        # 3. Separar los registros con ámbito válido de los rechazados por no tenerlo
+        con_ambito, sin_ambito = separar_por_ambito(globales)
+        for d in sin_ambito:
+            idx = d.get("orig_idx")
+            if idx is not None:
+                seguimiento[idx] = {"estado": "rechazado", "nombre": d["nombre"], "motivo": d["motivo"]}
 
         # Coordenadas y CP que le falten a cada registro, sea de la fuente que sea
         con_ambito = completar_e_informar(con_ambito)
@@ -141,7 +186,7 @@ try:
                     "reparaciones": v.get("reparaciones", []),
                 }
 
-        descartados = descartados_mapeo + sin_ambito + descartados_cp
+        descartados = duplicados_identicos + descartados_mapeo + sin_ambito + descartados_cp
         guardar_json(descartados, f"{nombre}_descartados.json")
 
         cargados = upsert_records(validos)

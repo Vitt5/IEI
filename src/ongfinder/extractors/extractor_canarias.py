@@ -34,6 +34,8 @@ SUBAREA_A_AMBITO = {
     "Relacionadas Con Autoayuda Terapias Y Salud": "SALUD_Y_ATENCION_SOCIOSANITARIA",
     "Asociaciones Culturales Deportivas SociO-Educativas SociO-Culturales":
         "CULTURA_Y_DESARROLLO_COMUNITARIO",
+    "Comedores Sociales Casas Hogar Comunidades Religiosas Talleres Sociales Desarrollo Social E Inserción Social Y Fomento Y Empleo":
+        "INCLUSION_SOCIAL",
 }
 
 
