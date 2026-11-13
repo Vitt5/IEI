@@ -85,7 +85,7 @@ def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: 
 
     except Exception as e:
         print(f"AVISO: No se pudo geolocalizar '{texto}': {type(e).__name__}: {e}")
-        d.save_screenshot("error_coordenadas.png")
+       
         return None
 
 def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str:
