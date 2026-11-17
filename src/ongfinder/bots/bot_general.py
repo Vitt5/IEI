@@ -7,13 +7,9 @@ from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
-from ongfinder.extractors.comun import SALIDA
-
 driver = None
 ESPERA = 15
 URL_CP = "https://nominatim.openstreetmap.org/reverse?format=json&lat={lat}&lon={lon}&zoom=18&addressdetails=1"
-# Resultados ya obtenidos, para no repetir búsquedas cada vez que se ejecuta main.py
-CACHE = SALIDA / "cache_bot.json"
 
 
 def get_driver():
@@ -103,49 +99,20 @@ def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str:
     return cp if re.fullmatch(r"\d{5}", cp) else ""
 
 
-def cargar_cache() -> dict:
-    if CACHE.exists():
-        with open(CACHE, encoding="utf-8") as f:
-            return json.load(f)
-    return {}
-
-
-def guardar_cache(cache: dict) -> None:
-    SALIDA.mkdir(parents=True, exist_ok=True)
-    with open(CACHE, "w", encoding="utf-8") as f:
-        json.dump(cache, f, ensure_ascii=False, indent=2)
-
-
-def buscar_con_cache(cache: dict, clave: str, buscar):
-    """Devuelve el valor guardado en la caché o lo busca. Los fallos no se guardan, así se reintentan."""
-    if clave not in cache:
-        valor = buscar()
-        if valor:
-            cache[clave] = valor
-    return cache.get(clave)
-
-
 def completar(registros: list[dict]) -> list[dict]:
     """Rellena a cada registro lo que le falte, sea de la fuente que sea.
 
     Primero las coordenadas (desde la dirección) y después el CP, porque el CP se saca de las coordenadas.
+    No hay caché: en cada ejecución se hace el scraping de nuevo, para que se vea en el navegador.
     """
-    cache = cargar_cache()
-    try:
-        for r in registros:
-            if (r["latitud"] is None or r["longitud"] is None) and r["direccion"]:
-                clave = f"coord|{r['direccion']}|{r['localidad']}|{r['provincia']}"
-                coords = buscar_con_cache(cache, clave, lambda: coordenadas_desde_direccion(
-                    r["direccion"], r["localidad"], r["provincia"]))
-                if coords:
-                    r["latitud"], r["longitud"] = coords
+    for r in registros:
+        if (r["latitud"] is None or r["longitud"] is None) and r["direccion"]:
+            coords = coordenadas_desde_direccion(r["direccion"], r["localidad"], r["provincia"])
+            if coords:
+                r["latitud"], r["longitud"] = coords
 
-            if not r["codigo_postal"] and r["latitud"] is not None and r["longitud"] is not None:
-                clave = f"cp|{r['latitud']:.6f}|{r['longitud']:.6f}"
-                r["codigo_postal"] = buscar_con_cache(cache, clave, lambda: codigo_postal_desde_coordenadas(
-                    r["latitud"], r["longitud"])) or ""
-    finally:
-        guardar_cache(cache)   # también si se corta a mitad (Ctrl+C o error), para no perder lo buscado
+        if not r["codigo_postal"] and r["latitud"] is not None and r["longitud"] is not None:
+            r["codigo_postal"] = codigo_postal_desde_coordenadas(r["latitud"], r["longitud"]) or ""
     return registros
 
 
