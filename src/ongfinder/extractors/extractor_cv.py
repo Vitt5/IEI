@@ -13,14 +13,22 @@ SECTOR_A_AMBITO = {
     "POBLACIÓN EN GENERAL Y COLECTIVOS SOCIALMENTE DESFAVORECIDOS": "INCLUSION_SOCIAL",
 }
 
-##Primeros 2 dígitos del CP de la comunidad (Alicante, Castellón, Valencia). Un CP que no
-##empiece así es de otra comunidad y el registro se descarta en main.py
-PREFIJOS_CP = ("03", "12", "46")
+# Prefijo del CP -> provincia, escrita exactamente igual que en el CSV
+PREFIJO_A_PROVINCIA = {
+    "03": "Alacant/Alicante",
+    "12": "Castelló/Castellón",
+    "46": "València/Valencia",
+}
+PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)  
 
 ##ruta del dataset original (CSV) que se va a procesar
 ORIGEN = DATA / "entidades_CV.csv"
 
 UTM_A_GRADOS = Transformer.from_crs("EPSG:25830", "EPSG:4326", always_xy=True)
+# Rectángulo que contiene la Comunitat Valenciana (con algo de margen)
+LAT_MIN, LAT_MAX = 37.8, 40.8
+LON_MIN, LON_MAX = -1.6, 0.8
+
 
 def leer_fuente() -> list[dict]:
     """PASO 1 (wrapper): lee el CSV y lo devuelve como lista de diccionarios."""
@@ -71,10 +79,20 @@ def mapear(registro: dict) -> dict | None:
         x = float(registro["x_25830"])
         y = float(registro["y_25830"])
         longitud, latitud = UTM_A_GRADOS.transform(x, y)
-        reparaciones.append(f"coordenadas UTM ({x:.0f}, {y:.0f}) convertidas a grados "
-                            f"(lat {latitud:.6f}, lon {longitud:.6f})")
 
-    except ValueError: # por si alguna esta mal puesta
+        if LAT_MIN <= latitud <= LAT_MAX and LON_MIN <= longitud <= LON_MAX:
+            reparaciones.append(f"coordenadas UTM ({x:.0f}, {y:.0f}) convertidas a grados "
+                                f"(lat {latitud:.6f}, lon {longitud:.6f})")
+        else:
+            reparaciones.append(f"coordenadas UTM ({x:.0f}, {y:.0f}) fuera de la Comunitat Valenciana "
+                                f"(lat {latitud:.2f}, lon {longitud:.2f}): se descartan y se obtendrán "
+                                f"a partir de la dirección")
+            longitud, latitud = None, None
+
+    except ValueError:  # vacías o no numéricas
+        reparaciones.append(f"coordenadas UTM vacías o no numéricas "
+                            f"(x='{registro['x_25830']}', y='{registro['y_25830']}'): "
+                            f"se obtendrán a partir de la dirección")
         longitud, latitud = None, None
 
     return {

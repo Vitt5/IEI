@@ -7,7 +7,13 @@ ORIGEN = DATA / "datos-abiertos-csv-segundo-trimestre26.json"
 
 # Primeros 2 dígitos del CP de la comunidad (Las Palmas, Santa Cruz de Tenerife). Un CP que no
 # empiece así es de otra comunidad y el registro se descarta en main.py
-PREFIJOS_CP = ("35", "38")
+PREFIJO_A_PROVINCIA = {
+    "35": "Las Palmas",
+    "38": "Santa Cruz de Tenerife",
+}
+PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)  
+
+
 
 # Campos que usa mapear() y pueden venir como "_U" (vacío). Se usan para informar de la reparación
 CAMPOS_CON_U = ["direccion_tipo_via", "direccion_nombre_via", "direccion_numero",
@@ -40,8 +46,8 @@ SUBAREA_A_AMBITO = {
 
 
 def limpiar(campo: str | None) -> str:
-    """Convierte None, cadenas vacías y el valor centinela '_U' de Canarias en ''."""
-    if not campo or campo.strip() == "_U":
+    """Convierte None, cadenas vacías y el valor centinela '_U' de Canarias en ''. Ademas para la demo tambien rechaza 'Desconocido'."""
+    if not campo or campo.strip() in ("_U", "Desconocido", "Desconocida"):
         return ""
     return campo.strip()
 

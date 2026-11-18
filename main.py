@@ -48,7 +48,7 @@ MENU = {
 LIMITE_PRUEBAS = None
 
 
-def motivo_descarte(registro: dict, prefijos_cp: tuple) -> str | None:
+def motivo_descarte(registro: dict, prefijo_a_provincia: dict) -> str | None:
     """Devuelve por qué el registro no puede entrar en la BD, o None si es válido."""
     if registro["ambito"] is None:
         return "sin ámbito"
@@ -57,16 +57,20 @@ def motivo_descarte(registro: dict, prefijos_cp: tuple) -> str | None:
         return "sin código postal"
     if not re.fullmatch(r"\d{5}", cp):
         return f"código postal mal formado ({cp})"
-    if not cp.startswith(prefijos_cp):
+    provincia_cp = prefijo_a_provincia.get(cp[:2])
+    if provincia_cp is None:
         return f"código postal de otra comunidad ({cp})"
+    if registro["provincia"] != provincia_cp:
+        return (f"código postal {cp} de {provincia_cp}, no coincide con la provincia "
+                f"declarada ({registro['provincia']})")
     return None
 
 
-def separar_validos(registros: list[dict], prefijos_cp: tuple) -> tuple[list[dict], list[dict]]:
+def separar_validos(registros: list[dict], prefijo_a_provincia: dict) -> tuple[list[dict], list[dict]]:
     """Separa los registros que entran en la BD de los descartados (con su motivo, para informar)."""
     validos, descartados = [], []
     for r in registros:
-        motivo = motivo_descarte(r, prefijos_cp)
+        motivo = motivo_descarte(r, prefijo_a_provincia)
         if motivo:
             descartados.append({**r, "motivo": motivo})
         else:
@@ -183,7 +187,7 @@ def procesar_fuente(nombre: str, extractor) -> None:
     con_ambito = completar_e_informar(con_ambito)
     guardar_json(con_ambito, f"{nombre}.json")
 
-    validos, descartados_cp = separar_validos(con_ambito, extractor.PREFIJOS_CP)
+    validos, descartados_cp = separar_validos(con_ambito, extractor.PREFIJO_A_PROVINCIA)
     for d in descartados_cp:
         idx = d.get("orig_idx")
         if idx is not None:
