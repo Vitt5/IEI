@@ -1,7 +1,8 @@
-"""Extractor Comunitat Valenciana (fuente CSV)."""
-from ongfinder.extractors.comun import DATA
-import csv
+"""Extractor Comunitat Valenciana (fuente CSV, recibida en JSON a través del wrapper CV)."""
+import requests
 from pyproj import Transformer
+
+from ongfinder import config
 ##Mappeo del enum del dataset original a los ambitos del esquema global
 SECTOR_A_AMBITO = {
     "PERSONAS MAYORES": "MAYORES",
@@ -21,9 +22,6 @@ PREFIJO_A_PROVINCIA = {
 }
 PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)  
 
-##ruta del dataset original (CSV) que se va a procesar
-ORIGEN = DATA / "entidades_CV.csv"
-
 UTM_A_GRADOS = Transformer.from_crs("EPSG:25830", "EPSG:4326", always_xy=True)
 # Rectángulo que contiene la Comunitat Valenciana (con algo de margen)
 LAT_MIN, LAT_MAX = 37.8, 40.8
@@ -31,10 +29,16 @@ LON_MIN, LON_MAX = -1.6, 0.8
 
 
 def leer_fuente() -> list[dict]:
-    """PASO 1 (wrapper): lee el CSV y lo devuelve como lista de diccionarios."""
-    file =  open(ORIGEN, encoding="utf-8")
-    datos_csv = csv.DictReader(file)
-    return list(datos_csv)
+    """PASO 1: pide al wrapper CV los datos de la fuente (ya en JSON, una fila del CSV por objeto)."""
+    url = f"{config.WRAPPER_CV_URL}/entidades"
+    try:
+        respuesta = requests.get(url, timeout=60)
+    except requests.ConnectionError as e:
+        raise RuntimeError(f"No se puede conectar con el wrapper CV en {url}. "
+                           f"¿Está arrancado? (uvicorn ongfinder.wrappers.wrapper_cv:app "
+                           f"--port 8001 --app-dir src)") from e
+    respuesta.raise_for_status()  # 503 del wrapper (CSV no encontrado/ilegible) -> excepción
+    return respuesta.json()
 
 
 def motivo_descarte_mapeo(registro: dict) -> str | None:
