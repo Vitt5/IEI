@@ -1,0 +1,48 @@
+INFORME DE CARGA - Catalunya (CAT)
+Fecha: 19/11/2026 19:05
+Registros leídos de la fuente: 12
+
+i) NÚMERO DE REGISTROS CORRECTOS INSERTADOS EN LA BD: 6
+
+ii) REGISTROS REPARADOS: 6
+    (insertados en la BD tras corregir o completar algún dato; cada línea indica el error y la acción)
+  1. FundacióServeiGironídePedagogiaSocial
+       - direccion 'PlaçaLluísCompanys,12' venía con las palabras juntas -> 'Plaça Lluís Companys,12' (se asume que cada mayúscula marca el inicio de una palabra)
+       - sin ámbito en origen -> INFANCIA_Y_JUVENTUD asignado por IA a partir del nombre
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 42.273141, lon 2.963626)
+  2. AssociacióperlaInsercióSocialiLaboral
+       - localidad 'SantaColomadeGramenet' venía con las palabras juntas -> 'Santa Colomade Gramenet' (se asume que cada mayúscula marca el inicio de una palabra)
+       - direccion 'CarrerPirineus,52local7e' venía con las palabras juntas -> 'Carrer Pirineus,52local7e' (se asume que cada mayúscula marca el inicio de una palabra)
+       - sin ámbito en origen -> EMPLEO_E_INSERCION_LABORAL asignado por IA a partir del nombre
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.666670, lon 2.000000)
+  3. AssociacióKemonik
+       - direccion 'CarrerJosepAguileraiMartí19' venía con las palabras juntas -> 'Carrer Josep Aguilerai Martí19' (se asume que cada mayúscula marca el inicio de una palabra)
+       - sin ámbito en origen -> INFANCIA_Y_JUVENTUD asignado por IA a partir del nombre
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.983110, lon 2.824930)
+  4. AssociacióOngai-IdeasClaras-PlataformaParaLaDemocraciaEnGuineaEcuatorial
+       - direccion 'CostaiCuxart,10àtic1a' venía con las palabras juntas -> 'Costai Cuxart,10àtic1a' (se asume que cada mayúscula marca el inicio de una palabra)
+       - sin ámbito en origen -> MIGRACION asignado por IA a partir del nombre
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.388790, lon 2.158990)
+  5. AMAZAN:Promociósocioculturalidesenvolupament
+       - localidad 'HospitaletdeLlobregat(L')' venía con las palabras juntas -> 'Hospitaletde Llobregat(L')' (se asume que cada mayúscula marca el inicio de una palabra)
+       - direccion 'CarrerCentre10àtic' venía con las palabras juntas -> 'Carrer Centre10àtic' (se asume que cada mayúscula marca el inicio de una palabra)
+       - sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.345370, lon 2.069550)
+  6. FundaciónPrivadaQuepo
+       - direccion 'CarrerLlibertat,47,baixos' venía con las palabras juntas -> 'Carrer Llibertat,47,baixos' (se asume que cada mayúscula marca el inicio de una palabra)
+       - sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.983110, lon 2.824930)
+
+iii) REGISTROS RECHAZADOS: 6
+  1. Entidad sin denominación (NIF: G85579191)
+       Error: sin nombre / denominación vacía
+  2. AssociacióAmbLesTevesMans
+       Error: sin ámbito
+  3. FundacióServeiGironídePedagogiaSocial
+       Error: registro duplicado idéntico (todos sus datos son iguales a uno anterior)
+  4. AssociacióMatresMundi
+       Error: código postal mal formado (8006)
+  5. AsociaciónparalaAccióndelDesarrolloSostenibleGlobalContralaPobrezaExtremaADESOX
+       Error: código postal de otra comunidad o prefijo no catalán (99033)
+  6. AMAZAN:Promociósocioculturalidesenvolupament
+       Error: registro duplicado idéntico (todos sus datos son iguales a uno anterior)

@@ -1,0 +1,44 @@
+INFORME DE CARGA - Canarias (CAN)
+Fecha: 19/11/2026 18:10
+Registros leídos de la fuente: 12
+
+i) NÚMERO DE REGISTROS CORRECTOS INSERTADOS EN LA BD: 5
+
+ii) REGISTROS REPARADOS: 5
+    (insertados en la BD tras corregir o completar algún dato; cada línea indica el error y la acción)
+  1. Asociación Sociocultural De Mujeres Para La Integración De Tenerife Asmite
+       - valor '_U' convertido a vacío en: direccion_complemento, pagina_web
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.469020, lon -16.272546)
+       - sin código postal -> 38008 obtenido por scraping a partir de las coordenadas
+  2. Asociacion Padisbalta
+       - valor '_U' convertido a vacío en: direccion_complemento, pagina_web
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.650000, lon -17.783330)
+       - sin código postal -> 38710 obtenido por scraping a partir de las coordenadas
+  3. Vida Con Salud Asoc Sociaocultural
+       - valor '_U' convertido a vacío en: direccion_complemento, pagina_web
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.571792, lon -16.196804)
+       - sin código postal -> 38130 obtenido por scraping a partir de las coordenadas
+  4. Asoc Asistencial Nahia
+       - valor '_U' convertido a vacío en: direccion_complemento, pagina_web
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.489704, lon -16.322384)
+       - sin código postal -> 38202 obtenido por scraping a partir de las coordenadas
+  5. Asoc Afamca - Tenerife (asociacion De La Familia Canaria)
+       - valor '_U' convertido a vacío en: pagina_web
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.468240, lon -16.254620)
+       - sin código postal -> 38003 obtenido por scraping a partir de las coordenadas
+
+iii) REGISTROS RECHAZADOS: 7
+  1. Asociacion De Mayores Viñatigos Centenarios
+       Error: sin provincia
+  2. Asociacion Activ@ Drago
+       Error: sin subámbito (subárea no especificada)
+  3. Asociación De Senegaleses Diapo
+       Error: sin provincia
+  4. Entidad sin denominación (NIF: G38482600)
+       Error: sin nombre / denominación vacía
+  5. Asociacion Centro Europeo De Estudios Sobre Flujos Migratorios
+       Error: sin subámbito (subárea no especificada)
+  6. Vida Con Salud Asoc Sociaocultural
+       Error: registro duplicado idéntico (todos sus datos son iguales a uno anterior)
+  7. Asoc Afamca - Tenerife (asociacion De La Familia Canaria)
+       Error: registro duplicado idéntico (todos sus datos son iguales a uno anterior)

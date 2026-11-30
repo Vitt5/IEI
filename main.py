@@ -10,6 +10,9 @@ Por cada fuente guarda en data/extraidos/:
 
 Por pantalla informa de los registros procesados en orden, indicando si han sido
 añadidos con sus reparaciones o rechazados con su motivo.
+
+Con las opciones 1, 2 y 3 genera además los archivos de la Entrega 1 en entrega1/:
+  Informe_XXX.txt (insertados, reparados y rechazados) y Datos_XXX.txt (tablas de la BD).
 """
 import re
 import sys
@@ -28,6 +31,7 @@ from ongfinder.bots.bot_IA_ambitos import asignar_ambitos
 from ongfinder.bots.bot_general import cerrar_bot, completar
 from ongfinder.db.connection import init_db
 from ongfinder.db.repository import upsert_records, vaciar_almacen
+from ongfinder.entrega import escribir_informe, exportar_datos
 from ongfinder.extractors import extractor_canarias, extractor_cat, extractor_cv
 from ongfinder.extractors.comun import guardar_json
 
@@ -128,16 +132,19 @@ def completar_e_informar(registros: list[dict]) -> list[dict]:
     registros = completar(registros)
     for r, (sin_coords, sin_cp) in zip(registros, faltaba):
         if sin_coords and r["latitud"] is not None:
-            r["reparaciones"].append(f"coordenadas obtenidas por scraping a partir de la dirección "
+            r["reparaciones"].append(f"sin coordenadas -> obtenidas por scraping a partir de la dirección "
                                      f"(lat {r['latitud']:.6f}, lon {r['longitud']:.6f})")
         if sin_cp and r["codigo_postal"]:
-            r["reparaciones"].append(f"código postal {r['codigo_postal']} obtenido por scraping "
+            r["reparaciones"].append(f"sin código postal -> {r['codigo_postal']} obtenido por scraping "
                                      f"a partir de las coordenadas")
     return registros
 
 
-def procesar_fuente(nombre: str, extractor) -> None:
-    """Ejecuta una fuente completa (wrapper, mapping, IA, bot, filtros y carga en la BD) e informa por pantalla."""
+def procesar_fuente(nombre: str, extractor, generar_entrega: bool = False) -> None:
+    """Ejecuta una fuente completa (wrapper, mapping, IA, bot, filtros y carga en la BD) e informa por pantalla.
+
+    Con generar_entrega=True crea además Informe_XXX.txt y Datos_XXX.txt en entrega1/.
+    """
     origen = extractor.leer_fuente()
     guardar_json(origen, f"{nombre}_origen.json")
 
@@ -226,6 +233,10 @@ def procesar_fuente(nombre: str, extractor) -> None:
             print(f" [✗] Rechazado: {item['nombre']} -> {item['motivo']}")
     print(f"{'='*75}")
 
+    if generar_entrega:
+        escribir_informe(nombre, NOMBRE_COMUNIDAD[nombre], len(origen), seguimiento)
+        exportar_datos(nombre, NOMBRE_COMUNIDAD[nombre])
+
 
 def elegir_fuentes() -> list[str]:
     """Muestra el menú y devuelve las fuentes a ejecutar. Repite la pregunta si la opción no existe."""
@@ -248,7 +259,10 @@ if __name__ == "__main__":
         borradas = vaciar_almacen()
         print(f"\nBD unificada vaciada ({borradas} entidades borradas de la ejecución anterior)")
 
+        # Los archivos de la entrega se piden por extractor y desde una BD vacía:
+        # solo se generan con las opciones 1, 2 y 3 (una sola fuente), no con "4 - Todas"
+        generar_entrega = len(fuentes) == 1
         for nombre in fuentes:
-            procesar_fuente(nombre, EXTRACTORES[nombre])
+            procesar_fuente(nombre, EXTRACTORES[nombre], generar_entrega)
     finally:
         cerrar_bot()   # cierra Firefox aunque algo falle a mitad

@@ -1,0 +1,24 @@
+DATOS DE LA BD UNIFICADA TRAS CARGAR Canarias (CAN)
+Fecha: 19/11/2026 18:10
+
+TABLA PROVINCIA (1 filas)
+codigo | nombre                
+-------+-----------------------
+1      | Santa Cruz de Tenerife
+
+TABLA LOCALIDAD (4 filas)
+codigo | nombre                   | provincia_codigo
+-------+--------------------------+-----------------
+1      | Breña Alta               | 1               
+2      | Laguna (La)              | 1               
+3      | Matanza de Acentejo (La) | 1               
+4      | Santa Cruz de Tenerife   | 1               
+
+TABLA ENTIDAD (5 filas)
+cod_entidad | nombre                                                                     | ambito                                   | direccion                                   | codigo_postal | longitud    | latitud    | descripcion | contacto      | url | localidad_codigo
+------------+----------------------------------------------------------------------------+------------------------------------------+---------------------------------------------+---------------+-------------+------------+-------------+---------------+-----+-----------------
+1           | Asociación Sociocultural De Mujeres Para La Integración De Tenerife Asmite | MUJER                                    | Calle Hero, 19                              | 38008         | -16.2725457 | 28.4690201 |             | (34)922579403 |     | 4               
+2           | Asociacion Padisbalta                                                      | VOLUNTARIADO_Y_PARTICIPACION_COMUNITARIA | Calle Behahore, 4                           | 38710         | -17.78333   | 28.65      |             | (34)922433500 |     | 1               
+3           | Vida Con Salud Asoc Sociaocultural                                         | SALUD_Y_ATENCION_SOCIOSANITARIA          | Calle Cristobal, 114                        | 38130         | -16.1968039 | 28.5717918 |             | (34)922496118 |     | 3               
+4           | Asoc Asistencial Nahia                                                     | INCLUSION_SOCIAL                         | Calle Maya, 20                              | 38202         | -16.3223836 | 28.4897045 |             | (34)637737979 |     | 2               
+5           | Asoc Afamca - Tenerife (asociacion De La Familia Canaria)                  | INCLUSION_SOCIAL                         | Calle Calle Alcalde Garcia Ramos, 6, 11 D 2 | 38003         | -16.25462   | 28.46824   |             | (34)628747191 |     | 4               

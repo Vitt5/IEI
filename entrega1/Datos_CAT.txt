@@ -1,0 +1,27 @@
+DATOS DE LA BD UNIFICADA TRAS CARGAR Catalunya (CAT)
+Fecha: 19/11/2026 19:05
+
+TABLA PROVINCIA (2 filas)
+codigo | nombre   
+-------+----------
+1      | Barcelona
+2      | Girona   
+
+TABLA LOCALIDAD (5 filas)
+codigo | nombre                     | provincia_codigo
+-------+----------------------------+-----------------
+1      | Barcelona                  | 1               
+2      | Barcelona                  | 2               
+3      | Girona                     | 2               
+4      | Hospitaletde Llobregat(L') | 1               
+5      | Santa Colomade Gramenet    | 1               
+
+TABLA ENTIDAD (6 filas)
+cod_entidad | nombre                                                                   | ambito                           | direccion                      | codigo_postal | longitud  | latitud    | descripcion | contacto                                          | url                        | localidad_codigo
+------------+--------------------------------------------------------------------------+----------------------------------+--------------------------------+---------------+-----------+------------+-------------+---------------------------------------------------+----------------------------+-----------------
+1           | FundacióServeiGironídePedagogiaSocial                                    | INFANCIA_Y_JUVENTUD              | Plaça Lluís Companys,12        | 17003         | 2.9636261 | 42.2731409 | Fundació    | 972213050 // info@fundaciosergiorg                | http://wwwfundaciosergiorg | 3               
+2           | AssociacióperlaInsercióSocialiLaboral                                    | EMPLEO_E_INSERCION_LABORAL       | Carrer Pirineus,52local7e      | 08922         | 2.0       | 41.66667   | Associació  | 930189192 // 622064649 // associacioisil@gmailcom | http://https://wwwisilcat  | 5               
+3           | AssociacióKemonik                                                        | INFANCIA_Y_JUVENTUD              | Carrer Josep Aguilerai Martí19 | 17003         | 2.82493   | 41.98311   | Associació  | 693566831 // coordinacion@kemonikorg              | http://wwwkemonikorg       | 3               
+4           | AssociacióOngai-IdeasClaras-PlataformaParaLaDemocraciaEnGuineaEcuatorial | MIGRACION                        | Costai Cuxart,10àtic1a         | 08031         | 2.15899   | 41.38879   | Associació  | 678085000 // keelo43@gmailcom                     |                            | 1               
+5           | AMAZAN:Promociósocioculturalidesenvolupament                             | CULTURA_Y_DESARROLLO_COMUNITARIO | Carrer Centre10àtic            | 08901         | 2.06955   | 41.34537   | Associació  | 934216102 // 658577264 // amazancat@hotmailcom    |                            | 4               
+6           | FundaciónPrivadaQuepo                                                    | CULTURA_Y_DESARROLLO_COMUNITARIO | Carrer Llibertat,47,baixos     | 17012         | 2.82493   | 41.98311   | Fundació    | 931805768 // info@quepo.org                       | http://wwwquepoorg         | 2               

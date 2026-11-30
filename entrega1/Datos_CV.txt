@@ -1,0 +1,35 @@
+DATOS DE LA BD UNIFICADA TRAS CARGAR Comunitat Valenciana (CV)
+Fecha: 19/11/2026 18:07
+
+TABLA PROVINCIA (3 filas)
+codigo | nombre            
+-------+-------------------
+1      | Alacant/Alicante  
+2      | Castelló/Castellón
+3      | València/Valencia 
+
+TABLA LOCALIDAD (9 filas)
+codigo | nombre                     | provincia_codigo
+-------+----------------------------+-----------------
+1      | Alacant/Alicante           | 1               
+2      | Aldaia                     | 3               
+3      | Ayora                      | 3               
+4      | Bicorp                     | 3               
+5      | Castelló de la Plana       | 2               
+6      | Sueca                      | 3               
+7      | Turís                      | 3               
+8      | València                   | 3               
+9      | la Vila Joiosa/Villajoyosa | 1               
+
+TABLA ENTIDAD (9 filas)
+cod_entidad | nombre                                                              | ambito           | direccion                          | codigo_postal | longitud              | latitud            | descripcion                                                  | contacto                                  | url | localidad_codigo
+------------+---------------------------------------------------------------------+------------------+------------------------------------+---------------+-----------------------+--------------------+--------------------------------------------------------------+-------------------------------------------+-----+-----------------
+1           | Accem - V.T. colect. desfavorecidos Cuenca                          | INCLUSION_SOCIAL | C/ Cuenca, nº 89, planta 1ª pta. 2 | 46007         | -0.3898090710488074   | 39.462275185954894 | POBLACIÓN EN GENERAL Y COLECTIVOS SOCIALMENTE DESFAVORECIDOS | 963496977 // agomezc@accem.es             |     | 8               
+2           | CLUB DE CONVIVENCIA DE TERCERA EDAD BICORP                          | MAYORES          | SAN ANTONIO, 20                    | 46825         | -0.7880752            | 39.1330932         | PERSONAS MAYORES                                             | 962269110 // zero@gva.es                  |     | 4               
+3           | CLUB DE CONVIVENCIA (FUNDACION SINDROME DE DOWN)                    | DISCAPACIDAD     | AVDA. DE ALCORA, 132 BAJO          | 12006         | -0.060436800162761144 | 39.98732628776738  | PERSONAS CON DISCAPACIDAD                                    | 964251427 // INFO@DOWNCASTELLON.COM       |     | 5               
+4           | Centro ocupacional para personas con diversidad funcional AYORA     | DISCAPACIDAD     | C/ TRINQUETE, 29                   | 46620         | -1.058959523294574    | 39.05904642713661  | PERSONAS CON DISCAPACIDAD                                    | 961890578 //                              |     | 3               
+5           | CEEM CENTRO TERAPEUTICO MASÍA DE PAVÍA                              | SALUD_MENTAL     | URB. MONTE TESORO 6, CALLE 1, Nº 2 | 46192         | -0.5918641095906086   | 39.394438202814996 | PERSONAS CON ENFERMEDAD MENTAL                               | 962131123 // zero@gva.es                  |     | 7               
+6           | RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES BALLESOL COSTA BLANCA | MAYORES          | CALLE TRAMONTANA Nº 2              | 03570         | -0.17029247284356555  | 38.52378959870362  | PERSONAS MAYORES                                             | 965857671 // recepcion.lacal@ballesol.es  |     | 9               
+7           | RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES GERIATRICO DONYA ROSA | MAYORES          | Av. Antonio Ramos Carratalá, 17    | 03015         | -0.4767133            | 38.3701939         | PERSONAS MAYORES                                             | 965161991 // info@terceraedadalicante.com |     | 1               
+8           | Ciudad de la Esperanza (Residencia A)                               | INCLUSION_SOCIAL | Carretera Plá de  Quart, Km 3      | 46960         | -0.46005              | 39.46569           | POBLACIÓN EN GENERAL Y COLECTIVOS SOCIALMENTE DESFAVORECIDOS | 961507052 // zero@gva.es                  |     | 2               
+9           | CLUB DE CONVIVENCIA TERCERA EDAD DE EL PERELLO                      | MAYORES          | C/ LES DUNES Nº 9 ( EL PERELLO )   | 46420         | -0.2775142268149917   | 39.277775512522034 | PERSONAS MAYORES                                             | 961771046 // PERELLO_SER@CV.GVA.ES        |     | 6               

@@ -65,7 +65,7 @@ def asignar_ambitos(registros: list[dict]) -> list[dict]:
         ambito = cache[r["nombre"]]
         if ambito:
             r["ambito"] = ambito
-            r["reparaciones"].append(f"ámbito {ambito} asignado por IA a partir del nombre")
+            r["reparaciones"].append(f"sin ámbito en origen -> {ambito} asignado por IA a partir del nombre")
     return registros
 
 

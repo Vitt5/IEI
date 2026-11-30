@@ -1,0 +1,46 @@
+INFORME DE CARGA - Comunitat Valenciana (CV)
+Fecha: 19/11/2026 18:07
+Registros leídos de la fuente: 12
+
+i) NÚMERO DE REGISTROS CORRECTOS INSERTADOS EN LA BD: 9
+
+ii) REGISTROS REPARADOS: 9
+    (insertados en la BD tras corregir o completar algún dato; cada línea indica el error y la acción)
+  1. Accem - V.T. colect. desfavorecidos Cuenca
+       - coordenadas UTM (724558, 4371330) convertidas a grados (lat 39.462275, lon -0.389809)
+       - sin código postal -> 46007 obtenido por scraping a partir de las coordenadas
+  2. CLUB DE CONVIVENCIA DE TERCERA EDAD BICORP
+       - coordenadas UTM vacías o no numéricas (x='691303', y='4333847,00'): se obtendrán a partir de la dirección
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 39.133093, lon -0.788075)
+       - sin código postal -> 46825 obtenido por scraping a partir de las coordenadas
+  3. CLUB DE CONVIVENCIA (FUNDACION SINDROME DE DOWN)
+       - coordenadas UTM (750986, 4430490) convertidas a grados (lat 39.987326, lon -0.060437)
+       - sin código postal -> 12006 obtenido por scraping a partir de las coordenadas
+  4. Centro ocupacional para personas con diversidad funcional AYORA
+       - coordenadas UTM (667945, 4325122) convertidas a grados (lat 39.059046, lon -1.058960)
+       - sin código postal -> 46620 obtenido por scraping a partir de las coordenadas
+  5. CEEM CENTRO TERAPEUTICO MASÍA DE PAVÍA
+       - coordenadas UTM (707374, 4363316) convertidas a grados (lat 39.394438, lon -0.591864)
+       - sin código postal -> 46192 obtenido por scraping a partir de las coordenadas
+  6. RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES BALLESOL COSTA BLANCA
+       - coordenadas UTM (746686, 4267729) convertidas a grados (lat 38.523790, lon -0.170292)
+       - sin código postal -> 03570 obtenido por scraping a partir de las coordenadas
+  7. RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES GERIATRICO DONYA ROSA
+       - coordenadas UTM (9999999, 9999999) fuera de la Comunitat Valenciana (lat 25.29, lon 87.01): se descartan y se obtendrán a partir de la dirección
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 38.370194, lon -0.476713)
+       - sin código postal -> 03015 obtenido por scraping a partir de las coordenadas
+  8. Ciudad de la Esperanza (Residencia A)
+       - coordenadas UTM vacías o no numéricas (x='715185', y=''): se obtendrán a partir de la dirección
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 39.465690, lon -0.460050)
+       - sin código postal -> 46960 obtenido por scraping a partir de las coordenadas
+  9. CLUB DE CONVIVENCIA TERCERA EDAD DE EL PERELLO
+       - coordenadas UTM (734838, 4351136) convertidas a grados (lat 39.277776, lon -0.277514)
+       - sin código postal -> 46420 obtenido por scraping a partir de las coordenadas
+
+iii) REGISTROS RECHAZADOS: 3
+  1. Accem - V.T. colect. desfavorecidos Cuenca
+       Error: registro duplicado idéntico (todos sus datos son iguales a uno anterior)
+  2. T.A.P.I.S. DE DENIA
+       Error: código postal 03749 de Alacant/Alicante, no coincide con la provincia declarada (València/Valencia)
+  3. RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES BALLESOL COSTA BLANCA
+       Error: registro duplicado idéntico (todos sus datos son iguales a uno anterior)
