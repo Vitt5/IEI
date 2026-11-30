@@ -16,7 +16,10 @@ Con las opciones 1, 2 y 3 genera además los archivos de la Entrega 1 en entrega
 """
 import re
 import sys
+import json
 from pathlib import Path
+from urllib.error import URLError
+from urllib.request import urlopen
 
 # Asegurar codificación UTF-8 en stdout para terminales Windows
 if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
@@ -36,6 +39,7 @@ from ongfinder.extractors import extractor_canarias, extractor_cat, extractor_cv
 from ongfinder.extractors.comun import guardar_json
 
 EXTRACTORES = {"cv": extractor_cv, "canarias": extractor_canarias, "cat": extractor_cat}
+WRAPPER_CANARIAS_URL = "http://127.0.0.1:8001/ongs"
 
 NOMBRE_COMUNIDAD = {"cv": "Comunitat Valenciana", "canarias": "Canarias", "cat": "Catalunya"}
 
@@ -140,12 +144,26 @@ def completar_e_informar(registros: list[dict]) -> list[dict]:
     return registros
 
 
+def llamar_aapi_canarias() -> list[dict]:
+    """Pide al wrapper API de Canarias los registros originales de la fuente."""
+    try:
+        with urlopen(WRAPPER_CANARIAS_URL, timeout=60) as respuesta:
+            return json.load(respuesta)
+    except URLError as exc:
+        raise RuntimeError(
+            f"No se pudo conectar con el wrapper de Canarias en {WRAPPER_CANARIAS_URL}. "
+            "Comprueba que esté iniciado en otra terminal."
+        ) from exc
+
+
 def procesar_fuente(nombre: str, extractor, generar_entrega: bool = False) -> None:
     """Ejecuta una fuente completa (wrapper, mapping, IA, bot, filtros y carga en la BD) e informa por pantalla.
 
     Con generar_entrega=True crea además Informe_XXX.txt y Datos_XXX.txt en entrega1/.
     """
-    origen = extractor.leer_fuente()
+    # Canarias obtiene los datos por HTTP desde su wrapper; las demás fuentes
+    # siguen leyendo directamente desde sus extractores.
+    origen = llamar_aapi_canarias() if nombre == "canarias" else extractor.leer_fuente()
     guardar_json(origen, f"{nombre}_origen.json")
 
     # 1. Separar registros idénticos (clones con todos los datos iguales a uno previo)

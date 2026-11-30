@@ -3,3 +3,5 @@ python-dotenv>=1.0
 pyproj>=3.6
 xmltodict>=0.13.0
 selenium>=4.10.0
+fastapi
+uvicorn
