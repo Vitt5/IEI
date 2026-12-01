@@ -5,3 +5,4 @@ xmltodict>=0.13.0
 selenium>=4.10.0
 fastapi
 uvicorn
+requests
