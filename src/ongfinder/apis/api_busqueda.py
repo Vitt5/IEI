@@ -3,7 +3,10 @@
 Solo LEE la BD: nunca llama a wrappers ni extractores. La usan el formulario de búsqueda
 y el mapa (mashup) del front-end.
 
-Documentación: http://localhost:8000/docs
+Arranque (desde la raíz del repo):
+    uvicorn ongfinder.apis.api_busqueda:app --app-dir src --reload --port 8000
+
+Documentación interactiva (Swagger): http://localhost:8000/docs
 """
 from typing import Literal
 
@@ -37,22 +40,24 @@ class FiltroBusqueda(BaseModel):
 
 
 class EntidadOut(BaseModel):
-    id: int
+    """Una entidad (ONGD) tal como la devuelve la API."""
+    id: int = Field(description="Identificador de la entidad en el almacén (cod_entidad)")
     nombre: str
-    ambito: str
-    ambito_texto: str
+    ambito: str = Field(description="Código del enum de ámbitos, p. ej. 'MAYORES' (el que se usa para filtrar)")
+    ambito_texto: str = Field(description="Texto legible del ámbito, para mostrar al usuario")
     direccion: str | None
     codigo_postal: str | None
-    localidad: str
-    provincia: str
-    latitud: float | None
-    longitud: float | None
+    localidad: str = Field(description="Nombre de la localidad")
+    provincia: str = Field(description="Nombre de la provincia")
+    latitud: float | None = Field(description="Puede ser null si la entidad no se pudo geolocalizar")
+    longitud: float | None = Field(description="Puede ser null si la entidad no se pudo geolocalizar")
     descripcion: str | None
-    contacto: str | None
+    contacto: str | None = Field(description="Datos de contacto en texto libre, tal como vienen de la fuente")
     url: str | None
 
 
 class AmbitoOut(BaseModel):
+    """Una opción del desplegable de ámbitos del formulario."""
     valor: str = Field(description="Valor que hay que mandar en el filtro 'ambito'")
     texto: str = Field(description="Texto para mostrar en el desplegable")
 
@@ -60,6 +65,10 @@ class AmbitoOut(BaseModel):
 # ---------- Conversión Entidad (objeto de la BD) -> JSON ----------
 
 def entidad_a_json(e: Entidad) -> dict:
+    """Convierte una Entidad de la BD al formato de EntidadOut.
+
+    Aplana la localidad y la provincia a sus nombres y añade el texto legible del ámbito.
+    """
     return {
         "id": e.cod_entidad,
         "nombre": e.nombre,
@@ -82,6 +91,13 @@ def entidad_a_json(e: Entidad) -> dict:
 @app.post("/api/busqueda", summary="Búsqueda por formulario", response_model=list[EntidadOut])
 def buscar(filtro: FiltroBusqueda):
     """Devuelve las entidades que cumplen **todos** los filtros enviados.
+
+    - `localidad` y `provincia`: coincidencia parcial, sin distinguir mayúsculas.
+    - `codigo_postal`: coincidencia por prefijo (`'46'` encuentra `'46001'`).
+    - `ambito`: coincidencia exacta con un valor de `GET /api/ambitos`.
+    - Si no se envía ningún filtro, devuelve todas las entidades.
+
+    Los resultados van ordenados por nombre y se cortan a 10.000 como máximo.
     """
     entidades = repository.buscar(**filtro.model_dump(), limit=10_000)
     return [entidad_a_json(e) for e in entidades]
@@ -89,10 +105,14 @@ def buscar(filtro: FiltroBusqueda):
 
 @app.get("/api/entidades", summary="Todas las entidades (para el mapa)", response_model=list[EntidadOut])
 def todas():
-    """Todas las entidades del almacén."""
+    """Todas las entidades del almacén, ordenadas por nombre.
+
+    Incluye entidades sin coordenadas (`latitud`/`longitud` a null): el mapa debe descartarlas.
+    """
     return [entidad_a_json(e) for e in repository.search()]
 
 
 @app.get("/api/ambitos", summary="Ámbitos disponibles", response_model=list[AmbitoOut])
 def ambitos():
+    """Ámbitos con al menos una entidad (en el orden del enum), para el desplegable del formulario."""
     return [{"valor": a, "texto": AMBITOS.get(a, a)} for a in repository.list_ambitos()]
