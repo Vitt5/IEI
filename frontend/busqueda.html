@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buscador de ONGD</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <nav class="menu" aria-label="Secciones">
+    <a href="busqueda.html" aria-current="page">Búsqueda</a>
+    <a href="carga.html">Carga</a>
+  </nav>
+
+  <main class="ventana">
+    <h1>Buscador de ONGD</h1>
+
+    <div class="busqueda">
+      <form id="formulario" class="formulario" novalidate>
+        <label for="localidad">Localidad:</label>
+        <input id="localidad" name="localidad" type="text" autocomplete="off">
+
+        <label for="codigo_postal">Cód. Postal:</label>
+        <input id="codigo_postal" name="codigo_postal" type="text" inputmode="numeric" maxlength="5" autocomplete="off" class="corto">
+
+        <label for="provincia">Provincia:</label>
+        <input id="provincia" name="provincia" type="text" autocomplete="off">
+
+        <label for="ambito">Tipo:</label>
+        <select id="ambito" name="ambito">
+          <option value="">Todos</option>
+        </select>
+
+        <div class="botones">
+          <button type="reset" class="boton boton-cancelar">Cancelar</button>
+          <button type="submit" class="boton boton-principal" id="btn-buscar">Buscar</button>
+        </div>
+      </form>
+
+      <div class="zona-mapa">
+        <div id="mapa" aria-label="Mapa de entidades"></div>
+        <p class="leyenda">
+          <span><i class="punto punto-normal"></i>Entidad</span>
+          <span><i class="punto punto-resaltado"></i>Resultado de la búsqueda</span>
+        </p>
+        <p id="estado-mapa" class="nota">Cargando entidades…</p>
+      </div>
+    </div>
+
+    <h2>Resultados de la búsqueda:</h2>
+    <p id="error" class="aviso" role="alert" hidden></p>
+    <div class="caja">
+      <p id="resumen" class="nota" aria-live="polite">Rellena algún campo y pulsa Buscar.</p>
+      <ul id="lista" class="lista"></ul>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/busqueda.js"></script>
+</body>
+</html>
