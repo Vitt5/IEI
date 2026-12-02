@@ -51,13 +51,6 @@ def limpiar(campo: str | None) -> str:
         return ""
     return campo.strip()
 
-
-def leer_fuente() -> list[dict]:
-    """PASO 1 (wrapper): lee el JSON y lo devuelve como lista de diccionarios."""
-    with open(ORIGEN, encoding="utf-8") as f:
-        return json.load(f)
-
-
 def getDireccion(registro: dict) -> str:
     """Construye una dirección limpia concatenando únicamente las partes no vacías."""
     tipo_via = limpiar(registro.get("direccion_tipo_via"))
