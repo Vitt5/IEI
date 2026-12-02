@@ -99,8 +99,18 @@ def buscar(filtro: FiltroBusqueda):
 
     Los resultados van ordenados por nombre y se cortan a 10.000 como máximo.
     """
-    entidades = repository.buscar(**filtro.model_dump(), limit=10_000)
-    return [entidad_a_json(e) for e in entidades]
+    entidades = repository.buscar(
+        localidad=filtro.localidad,
+        codigo_postal=filtro.codigo_postal,
+        provincia=filtro.provincia,
+        ambito=filtro.ambito,
+        limit=10000,
+    )
+
+    resultado = []
+    for entidad in entidades:
+        resultado.append(entidad_a_json(entidad))
+    return resultado
 
 
 @app.get("/api/entidades", summary="Todas las entidades (para el mapa)", response_model=list[EntidadOut])
@@ -109,10 +119,19 @@ def todas():
 
     Incluye entidades sin coordenadas (`latitud`/`longitud` a null): el mapa debe descartarlas.
     """
-    return [entidad_a_json(e) for e in repository.search()]
+    entidades = repository.search()  # sin filtros = todas
+
+    resultado = []
+    for entidad in entidades:
+        resultado.append(entidad_a_json(entidad))
+    return resultado
 
 
 @app.get("/api/ambitos", summary="Ámbitos disponibles", response_model=list[AmbitoOut])
 def ambitos():
     """Ámbitos con al menos una entidad (en el orden del enum), para el desplegable del formulario."""
-    return [{"valor": a, "texto": AMBITOS.get(a, a)} for a in repository.list_ambitos()]
+    resultado = []
+    for codigo in repository.list_ambitos():
+        texto = AMBITOS.get(codigo, codigo)  # si no hay traducción, se usa el propio código
+        resultado.append({"valor": codigo, "texto": texto})
+    return resultado
