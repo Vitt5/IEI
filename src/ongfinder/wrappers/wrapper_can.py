@@ -15,7 +15,7 @@ def leer_fuente() -> list[dict]:
         return json.load(f)
 
 
-@app.get("/ongs", summary="Todas las entidades de la fuente de Canarias")
+@app.get("/entidades", summary="Todas las entidades de la fuente de Canarias")
 def entidades() -> list[dict]:
     """Endpoint que ejecuta la lectura del wrapper y devuelve los registros."""
     return leer_fuente()

@@ -13,11 +13,11 @@ pip install -r requirements.txt
 Para procesar Canarias, primero abre una terminal en la raíz del proyecto y arranca su wrapper API:
 
 ```bash
-uvicorn ongfinder.wrappers.wrapper_can:app --app-dir src --reload --port 8001
+uvicorn ongfinder.wrappers.wrapper_can:app --app-dir src --reload --port 8003
 ```
 
 Deja esa terminal abierta mientras uses la aplicación. El wrapper estará disponible en
-`http://127.0.0.1:8001/ongs` y su documentación interactiva en `http://127.0.0.1:8001/docs`.
+`http://127.0.0.1:8003/entidades` y su documentación interactiva en `http://127.0.0.1:8003/docs`.
 
 Abre una segunda terminal, también en la raíz del proyecto, y ejecuta:
 

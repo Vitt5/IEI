@@ -39,7 +39,7 @@ from ongfinder.extractors import extractor_canarias, extractor_cat, extractor_cv
 from ongfinder.extractors.comun import guardar_json
 
 EXTRACTORES = {"cv": extractor_cv, "canarias": extractor_canarias, "cat": extractor_cat}
-WRAPPER_CANARIAS_URL = "http://127.0.0.1:8001/ongs"
+WRAPPER_CANARIAS_URL = "http://127.0.0.1:8003/entidades"
 
 NOMBRE_COMUNIDAD = {"cv": "Comunitat Valenciana", "canarias": "Canarias", "cat": "Catalunya"}
 
