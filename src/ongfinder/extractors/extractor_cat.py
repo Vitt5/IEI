@@ -1,10 +1,8 @@
-"""Extractor Catalunya (fuente XML)."""
+"""Extractor Catalunya (fuente XML, recibida en JSON a través del wrapper CAT)."""
 import re
-import xml.etree.ElementTree as ET
+import requests
 
-from ongfinder.extractors.comun import DATA
-
-ORIGEN = DATA / "Entitats_ONGD_pretty.xml"
+from ongfinder import config
 
 # La provincia no viene en el XML: se saca de los 2 primeros dígitos del código postal
 PREFIJO_A_PROVINCIA = {
@@ -18,15 +16,16 @@ PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)
 
 
 def leer_fuente() -> list[dict]:
-    """PASO 1 (wrapper): lee el XML y lo devuelve como lista de diccionarios."""
-    raiz = ET.parse(ORIGEN).getroot()
-    registros = []
-    for entitat in raiz:
-        registro={}
-        for hijo in entitat:
-            registro[hijo.tag]=hijo.text or ""
-        registros.append(registro)
-    return registros
+    """PASO 1: pide al wrapper CAT los datos de la fuente (ya en JSON, una <entitat> por objeto)."""
+    url = f"{config.WRAPPER_CAT_URL}/entidades"
+    try:
+        respuesta = requests.get(url, timeout=60)
+    except requests.ConnectionError as e:
+        raise RuntimeError(f"No se puede conectar con el wrapper CAT en {url}. "
+                           f"¿Está arrancado? (uvicorn ongfinder.wrappers.wrapper_cat:app "
+                           f"--port 8002 --app-dir src)") from e
+    respuesta.raise_for_status()  # 503 del wrapper (XML no encontrado/ilegible) -> excepción
+    return respuesta.json()
 
 
 def motivo_descarte_mapeo(registro: dict) -> str | None:
