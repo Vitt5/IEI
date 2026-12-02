@@ -20,7 +20,7 @@ from ongfinder.extractors.comun import guardar_json
 
 EXTRACTORES = {"cv": extractor_cv, "canarias": extractor_canarias, "cat": extractor_cat}
 NOMBRE_COMUNIDAD = {"cv": "Comunitat Valenciana", "canarias": "Canarias", "cat": "Catalunya"}
-WRAPPER_CANARIAS_URL = "http://127.0.0.1:8001/ongs"
+WRAPPER_CANARIAS_URL = "http://127.0.0.1:8003/entidades"
 
 # Nº de registros por fuente que se procesan (bot + BD). Sirve para probar con los datasets
 # grandes sin esperar horas al bot. Poner None para procesarlos todos.
