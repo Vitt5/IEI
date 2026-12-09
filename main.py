@@ -33,13 +33,8 @@ from ongfinder.db.repository import vaciar_almacen
 from ongfinder.entrega import escribir_informe, exportar_datos
 
 from ongfinder.extractors import extractor_canarias, extractor_cat, extractor_cv
-from ongfinder.extractors.comun import guardar_json
 
 EXTRACTORES = {"cv": extractor_cv, "canarias": extractor_canarias, "cat": extractor_cat}
-WRAPPER_CANARIAS_URL = "http://127.0.0.1:8003/entidades"
-
-NOMBRE_COMUNIDAD = {"cv": "Comunitat Valenciana", "canarias": "Canarias", "cat": "Catalunya"}
-
 # Opciones del menú: número -> (texto que se muestra, fuentes que se ejecutan)
 MENU = {
     "1": ("Comunitat Valenciana", ["cv"]),
