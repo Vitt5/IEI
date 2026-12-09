@@ -10,16 +10,21 @@ Instala las dependencias (incluidas las de la API):
 pip install -r requirements.txt
 ```
 
-Para procesar Canarias, primero abre una terminal en la raíz del proyecto y arranca su wrapper API:
+Lanzar script para lanzar todas las apis
 
-```bash
-uvicorn ongfinder.wrappers.wrapper_can:app --app-dir src --reload --port 8003
+``` bash
+powershell -ExecutionPolicy Bypass -File scripts/arrancar.ps1
 ```
 
-Deja esa terminal abierta mientras uses la aplicación. El wrapper estará disponible en
-`http://127.0.0.1:8003/entidades` y su documentación interactiva en `http://127.0.0.1:8003/docs`.
+En Mac/Linux (Ctrl+C para todo; si el 8080 está ocupado: `PUERTO_WEB=8090 ./scripts/arrancar.sh`;
+en la máquina virtual, para entrar desde otro ordenador: `HOST=0.0.0.0 ./scripts/arrancar.sh`):
 
-Abre una segunda terminal, también en la raíz del proyecto, y ejecuta:
+```bash
+./scripts/arrancar.sh
+```
+
+Luego abrir la página web en
+http://localhost:8080/busqueda.html
 
 ```bash
 python main.py

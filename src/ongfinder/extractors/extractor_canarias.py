@@ -1,5 +1,4 @@
 """Extractor Canarias (fuente JSON)."""
-import json
 
 from ongfinder.extractors.comun import DATA
 

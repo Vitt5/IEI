@@ -10,7 +10,7 @@ Documentación interactiva (Swagger): http://localhost:8000/docs
 """
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -92,7 +92,8 @@ def entidad_a_json(e: Entidad) -> dict:
 def buscar(filtro: FiltroBusqueda):
     """Devuelve las entidades que cumplen **todos** los filtros enviados.
 
-    - `localidad` y `provincia`: coincidencia parcial, sin distinguir mayúsculas.
+    - `localidad` y `provincia`: coincidencia parcial, sin distinguir mayúsculas ni tildes
+      (`'valencia'` encuentra `'València'`).
     - `codigo_postal`: coincidencia por prefijo (`'46'` encuentra `'46001'`).
     - `ambito`: coincidencia exacta con un valor de `GET /api/ambitos`.
     - Si no se envía ningún filtro, devuelve todas las entidades.
@@ -125,6 +126,27 @@ def todas():
     for entidad in entidades:
         resultado.append(entidad_a_json(entidad))
     return resultado
+
+
+@app.get("/api/entidades/zona", summary="Entidades de la zona visible del mapa",
+         response_model=list[EntidadOut],
+         responses={422: {"description": "Coordenadas fuera de rango o rectángulo mal formado"}})
+def en_zona(
+    min_lat: float = Query(ge=-90, le=90, description="Latitud del borde sur", examples=[38.0]),
+    min_lon: float = Query(ge=-180, le=180, description="Longitud del borde oeste", examples=[-1.5]),
+    max_lat: float = Query(ge=-90, le=90, description="Latitud del borde norte", examples=[40.8]),
+    max_lon: float = Query(ge=-180, le=180, description="Longitud del borde este", examples=[0.6]),
+    ambito: Ambito | None = Query(None, description="Opcional: solo las de este ámbito"),
+):
+    """Entidades cuyas coordenadas caen dentro del rectángulo que se ve en el mapa.
+
+    El mapa la llama cada vez que el usuario lo mueve o hace zoom, con los bordes de la vista.
+    Las entidades sin coordenadas no aparecen.
+    """
+    if min_lat > max_lat or min_lon > max_lon:
+        raise HTTPException(status_code=422, detail="min_lat/min_lon deben ser menores que max_lat/max_lon")
+    entidades = repository.buscar_en_zona(min_lat, min_lon, max_lat, max_lon, ambito)
+    return [entidad_a_json(e) for e in entidades]
 
 
 @app.get("/api/ambitos", summary="Ámbitos disponibles", response_model=list[AmbitoOut])

@@ -64,7 +64,6 @@ def motivo_descarte_mapeo(registro: dict) -> str | None:
 
 def mapear(registro: dict) -> dict | None:
     """PASO 2: convierte un registro del CSV al esquema global. Devuelve None si no vale."""
-    # TODO
     nombre = registro["nombre"].strip()
     localidad = registro["municipio"].strip()
     provincia = registro["provincia"].strip()
