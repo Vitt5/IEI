@@ -8,6 +8,7 @@ Arranque (desde la raíz del repo):
 
 Documentación interactiva (Swagger): http://localhost:8000/docs
 """
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import FastAPI
@@ -15,15 +16,25 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
 from ongfinder.db import repository
+from ongfinder.db.connection import init_db
 from ongfinder.models import AMBITOS, Entidad
 
 # Tipo con los valores válidos del enum de la BD: Pydantic devuelve 422 si llega otro
 Ambito = Literal[tuple(AMBITOS)]
 
+
+@asynccontextmanager
+async def ciclo_de_vida(_app: FastAPI):
+    init_db()   # crea las tablas si no existen (idempotente): así no falla con la BD recién creada
+    yield
+
+
 app = FastAPI(
     title="API de búsqueda",
     description="Consulta el almacén de datos unificado de ONGD (Comunitat Valenciana, "
                 "Catalunya y Canarias). Solo lectura: no conoce las fuentes ni los wrappers.",
+    version="1.0.0",
+    lifespan=ciclo_de_vida,
 )
 # El front-end se sirve desde otro puerto/origen, así que hace falta CORS
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])

@@ -85,7 +85,7 @@ class InformeCarga(BaseModel):
                 {"estado": "anadido", "nombre": "ASOCIACIÓN X",
                  "reparaciones": ["sin código postal -> 46001 obtenido por scraping a partir de las coordenadas"]},
                 {"estado": "rechazado", "nombre": "ENTIDAD Y",
-                 "motivo": "sin datos de contacto (teléfono o email)"},
+                 "motivo": "registro duplicado idéntico (todos sus datos son iguales a uno anterior)"},
             ],
             "error": None,
         }],

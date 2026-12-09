@@ -1,4 +1,6 @@
 """Extractor Comunitat Valenciana (fuente CSV, recibida en JSON a través del wrapper CV)."""
+import re
+
 import requests
 from pyproj import Transformer
 
@@ -41,74 +43,110 @@ def leer_fuente() -> list[dict]:
     return respuesta.json()
 
 
+_WKT = re.compile(r"POINT\s*\(\s*(\S+)\s+(\S+)\s*\)", re.IGNORECASE)
+
+
+def _numero(texto) -> float:
+    """Convierte un texto a número aceptando coma decimal ('4333847,00' -> 4333847.0).
+    Lanza ValueError si está vacío o no es numérico."""
+    return float(str(texto or "").strip().replace(",", "."))
+
+
+def provincia_por_ine(registro: dict) -> str | None:
+    """Provincia según los 2 primeros dígitos del código INE del municipio (03 Alicante, 12 Castellón, 46 Valencia)."""
+    ine = (registro.get("cod_ine_mun") or "").strip()
+    if not ine.isdigit():
+        return None
+    return PREFIJO_A_PROVINCIA.get(ine.zfill(5)[:2])
+
+
 def motivo_descarte_mapeo(registro: dict) -> str | None:
-    """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido."""
-    nombre = registro.get("nombre", "").strip()
-    if not nombre:
+    """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido.
+
+    Solo se rechaza por nombre o por criterios de búsqueda (localidad, provincia, ámbito).
+    El contacto NO es criterio de búsqueda: que falte no es motivo de rechazo."""
+    if not (registro.get("nombre") or "").strip():
         return "sin nombre / denominación vacía"
-    localidad = registro.get("municipio", "").strip()
-    if not localidad:
+    if not (registro.get("municipio") or "").strip():
         return "sin localidad / municipio"
-    provincia = registro.get("provincia", "").strip()
-    if not provincia:
-        return "sin provincia"
-    sector = registro.get("sector", "").strip()
+    if not (registro.get("provincia") or "").strip() and provincia_por_ine(registro) is None:
+        return "sin provincia (ni en el campo provincia ni en el código INE)"
+    sector = (registro.get("sector") or "").strip()
     if not sector:
         return "sin sector / ámbito"
     if sector not in SECTOR_A_AMBITO:
         return f"sector/ámbito no contemplado ({sector})"
-    if not registro.get("telefono", "").strip() and not registro.get("email", "").strip():
-        return "sin datos de contacto (teléfono o email)"
     return None
+
+
+def _coordenadas_utm(registro: dict, reparaciones: list[str]) -> tuple[float, float] | None:
+    """Saca (x, y) en EPSG:25830. Repara la coma decimal y, si falta x o y, las toma del WKT."""
+    wkt = _WKT.search(registro.get("WKT") or "")
+    valores = []
+    for campo, pos in (("x_25830", 1), ("y_25830", 2)):
+        original = (registro.get(campo) or "").strip()
+        try:
+            valor = _numero(original)
+            if "," in original:
+                reparaciones.append(f"{campo} con coma decimal ('{original}') -> {valor:.0f}")
+        except ValueError:
+            try:
+                valor = _numero(wkt.group(pos)) if wkt else None
+            except ValueError:
+                valor = None
+            if valor is None:
+                return None
+            reparaciones.append(f"{campo} vacío o no numérico ('{original}') -> {valor:.0f} tomado del WKT")
+        valores.append(valor)
+    return valores[0], valores[1]
 
 
 def mapear(registro: dict) -> dict | None:
     """PASO 2: convierte un registro del CSV al esquema global. Devuelve None si no vale."""
-    # TODO
+    if motivo_descarte_mapeo(registro) is not None:
+        return None
+
     nombre = registro["nombre"].strip()
     localidad = registro["municipio"].strip()
-    provincia = registro["provincia"].strip()
-    ambito = SECTOR_A_AMBITO.get(registro["sector"])
-
-    if not nombre or not localidad or not provincia or ambito is None:
-        return None
-
-    if not registro["telefono"] and not registro["email"]:
-        return None
-    
-    contacto =  registro["telefono"].strip() + " // " + registro["email"].strip()
-
+    ambito = SECTOR_A_AMBITO[registro["sector"].strip()]
     reparaciones = []
-    try:
-        x = float(registro["x_25830"])
-        y = float(registro["y_25830"])
-        longitud, latitud = UTM_A_GRADOS.transform(x, y)
 
-        if LAT_MIN <= latitud <= LAT_MAX and LON_MIN <= longitud <= LON_MAX:
-            reparaciones.append(f"coordenadas UTM ({x:.0f}, {y:.0f}) convertidas a grados "
-                                f"(lat {latitud:.6f}, lon {longitud:.6f})")
+    # Provincia: manda el código INE del municipio (CV4: Dénia 03063 venía como 'València/Valencia')
+    provincia = (registro.get("provincia") or "").strip()
+    provincia_ine = provincia_por_ine(registro)
+    if provincia_ine and provincia_ine != provincia:
+        reparaciones.append(f"provincia '{provincia or '(vacía)'}' incoherente con el código INE "
+                            f"{registro['cod_ine_mun'].strip()} -> {provincia_ine}")
+        provincia = provincia_ine
+
+    partes = [p for p in ((registro.get("telefono") or "").strip(), (registro.get("email") or "").strip()) if p]
+    contacto = " // ".join(partes)
+
+    longitud, latitud = None, None
+    utm = _coordenadas_utm(registro, reparaciones)
+    if utm is None:
+        reparaciones.append("coordenadas UTM vacías o no numéricas (ni en x/y ni en el WKT): "
+                            "se obtendrán a partir de la dirección")
+    else:
+        x, y = utm
+        lon, lat = UTM_A_GRADOS.transform(x, y)
+        if LAT_MIN <= lat <= LAT_MAX and LON_MIN <= lon <= LON_MAX:
+            longitud, latitud = lon, lat
         else:
             reparaciones.append(f"coordenadas UTM ({x:.0f}, {y:.0f}) fuera de la Comunitat Valenciana "
-                                f"(lat {latitud:.2f}, lon {longitud:.2f}): se descartan y se obtendrán "
+                                f"(lat {lat:.2f}, lon {lon:.2f}): se descartan y se obtendrán "
                                 f"a partir de la dirección")
-            longitud, latitud = None, None
-
-    except ValueError:  # vacías o no numéricas
-        reparaciones.append(f"coordenadas UTM vacías o no numéricas "
-                            f"(x='{registro['x_25830']}', y='{registro['y_25830']}'): "
-                            f"se obtendrán a partir de la dirección")
-        longitud, latitud = None, None
 
     return {
         "nombre": nombre,
         "ambito": ambito,
-        "direccion": registro["domici"].strip(),
-        "codigo_postal": "",      # no viene en el CSV
-        "longitud": longitud,         
+        "direccion": (registro.get("domici") or "").strip(),
+        "codigo_postal": "",      # no viene en el CSV: lo obtiene el bot
+        "longitud": longitud,
         "latitud": latitud,
-        "descripcion": registro["clasificacion"],
+        "descripcion": (registro.get("clasificacion") or "").strip(),
         "contacto": contacto,
-        "url": "",                # Se deja vacio no es indispensable
+        "url": "",
         "localidad": localidad,
         "provincia": provincia,
         "reparaciones": reparaciones,   # no va a la BD: main.py lo muestra por pantalla

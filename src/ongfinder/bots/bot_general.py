@@ -147,6 +147,13 @@ def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str:
     return encontrado.group()
 
 
+def _direccion_para_buscar(direccion: str) -> str:
+    """Se queda con "calle, número" y quita piso, puerta, local...: "Calle Juan Rejon, 141, 3º B"
+    -> "Calle Juan Rejon, 141". Con esos datos de más el buscador a veces solo encuentra la ciudad."""
+    m = re.match(r"^(.*?,\s*\d+[A-Za-z]?)(?=[\s,]|$)", direccion)
+    return m.group(1) if m else direccion
+
+
 def completar(registros: list[dict]) -> list[dict]:
     """Rellena a cada registro lo que le falte, sea de la fuente que sea.
 
@@ -156,13 +163,37 @@ def completar(registros: list[dict]) -> list[dict]:
     """
     for r in registros:
         if (r["latitud"] is None or r["longitud"] is None) and r["direccion"]:
-            coords = coordenadas_desde_direccion(r["direccion"], r["localidad"], r["provincia"])
+            # Si ya se conoce el CP (Cataluña) se añade a la búsqueda: la dirección sale más precisa
+            localidad = f'{r["codigo_postal"]} {r["localidad"]}'.strip()
+            # "Barcelona, Barcelona" confunde al buscador: la provincia solo se añade si es otro nombre
+            provincia = "" if r["provincia"].lower() == r["localidad"].lower() else r["provincia"]
+            coords = coordenadas_desde_direccion(_direccion_para_buscar(r["direccion"]), localidad, provincia)
             if coords:
                 r["latitud"], r["longitud"] = coords
 
         if not r["codigo_postal"] and r["latitud"] is not None and r["longitud"] is not None:
             r["codigo_postal"] = codigo_postal_desde_coordenadas(r["latitud"], r["longitud"]) or ""
+            if r["codigo_postal"]:
+                r["origen_cp"] = "las coordenadas"
+                r["cp_por_scraping"] = True
+            else:
+                _cp_de_respaldo(r)
     return registros
+
+
+def _cp_de_respaldo(r: dict) -> None:
+    """Si las coordenadas caen en un punto sin CP (p. ej. una carretera fuera del casco urbano),
+    se busca la dirección y, si tampoco, la localidad, y se toma el CP de ese punto.
+    Las coordenadas del registro NO se cambian: solo se usa el punto para sacar el CP."""
+    for direccion, motivo in ((r["direccion"], "la dirección"), ("", "la localidad")):
+        if motivo == "la dirección" and not direccion:
+            continue
+        coords = coordenadas_desde_direccion(direccion, r["localidad"], r["provincia"])
+        if coords:
+            cp = codigo_postal_desde_coordenadas(*coords)
+            if cp:
+                r["codigo_postal"], r["origen_cp"], r["cp_por_scraping"] = cp, motivo, True
+                return
 
 
 def cerrar_bot():

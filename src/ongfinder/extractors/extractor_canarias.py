@@ -1,9 +1,10 @@
-"""Extractor Canarias (fuente JSON)."""
-import json
+"""Extractor Canarias (fuente JSON, recibida a través del wrapper CAN)."""
+from collections import Counter
 
-from ongfinder.extractors.comun import DATA
+import requests
 
-ORIGEN = DATA / "datos-abiertos-csv-segundo-trimestre26.json"
+from ongfinder import config
+from ongfinder.extractors.comun import articulo_delante
 
 # Primeros 2 dígitos del CP de la comunidad (Las Palmas, Santa Cruz de Tenerife). Un CP que no
 # empiece así es de otra comunidad y el registro se descarta en main.py
@@ -11,8 +12,28 @@ PREFIJO_A_PROVINCIA = {
     "35": "Las Palmas",
     "38": "Santa Cruz de Tenerife",
 }
-PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)  
+PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)
+PROVINCIAS_CANARIAS = set(PREFIJO_A_PROVINCIA.values())
 
+# Isla -> provincia (sirve para reparar la provincia cuando falta o viene mal)
+ISLA_A_PROVINCIA = {
+    "TF": "Santa Cruz de Tenerife", "LP": "Santa Cruz de Tenerife",
+    "GO": "Santa Cruz de Tenerife", "HI": "Santa Cruz de Tenerife",
+    "GC": "Las Palmas", "LA": "Las Palmas", "FU": "Las Palmas",
+}
+
+
+
+def leer_fuente() -> list[dict]:
+    """PASO 1: pide al wrapper CAN los datos de la fuente (el JSON tal cual)."""
+    url = f"{config.WRAPPER_CAN_URL}/entidades"
+    try:
+        respuesta = requests.get(url, timeout=60)
+    except requests.ConnectionError as e:
+        raise RuntimeError(f"No se puede conectar con el wrapper CAN en {url}. "
+                           f"¿Está arrancado? (python main.py lo arranca)") from e
+    respuesta.raise_for_status()  # 503 del wrapper (JSON no encontrado/ilegible) -> excepción
+    return respuesta.json()
 
 
 # Campos que usa mapear() y pueden venir como "_U" (vacío). Se usan para informar de la reparación
@@ -45,11 +66,14 @@ SUBAREA_A_AMBITO = {
 }
 
 
-def limpiar(campo: str | None) -> str:
-    """Convierte None, cadenas vacías y el valor centinela '_U' de Canarias en ''. Ademas para la demo tambien rechaza 'Desconocido'."""
-    if not campo or campo.strip() in ("_U", "Desconocido", "Desconocida"):
+def limpiar(campo) -> str:
+    """Convierte None, cadenas vacías y los valores de relleno ('_U', 'Desconocido/a') en ''.
+
+    Acepta también números (p. ej. un id que llegue como 38 en vez de "38")."""
+    texto = "" if campo is None else str(campo).strip()
+    if texto in ("_U", "Desconocido", "Desconocida"):
         return ""
-    return campo.strip()
+    return texto
 
 def getDireccion(registro: dict) -> str:
     """Construye una dirección limpia concatenando únicamente las partes no vacías."""
@@ -71,67 +95,82 @@ def getDireccion(registro: dict) -> str:
 
 
 def getAmbito(registro: dict) -> str | None:
-    """Obtiene el ámbito canónico según el enum oficial a partir de area o subárea."""
+    """Obtiene el ámbito canónico a partir del área (o de la subárea si el área es 'Varios').
+
+    Devuelve None si no se puede deducir (p. ej. 'Varios' sin subárea): en ese caso el bot de IA
+    lo asigna a partir del nombre, igual que en Cataluña. Solo si la IA tampoco puede se rechaza."""
     area = limpiar(registro.get("area_nombre"))
-    if not area:
-        return None
-
     if area == "Varios":
-        subarea = limpiar(registro.get("subarea_nombre"))
-        return SUBAREA_A_AMBITO.get(subarea)
-
+        return SUBAREA_A_AMBITO.get(limpiar(registro.get("subarea_nombre")))
     return AREA_A_AMBITO.get(area)
+
+
+def getProvincia(registro: dict) -> tuple[str | None, list[str]]:
+    """Decide la provincia con tres pistas: el campo provincia, la isla y el código de municipio.
+
+    Se queda con la que coincide en al menos dos pistas; si no hay mayoría, manda el campo provincia.
+    Devuelve (provincia o None, reparaciones/avisos para el informe)."""
+    reparaciones = []
+    prov_campo = limpiar(registro.get("direccion_provincia_nombre"))
+    prov_id = limpiar(registro.get("direccion_provincia_id"))
+    if prov_campo not in PROVINCIAS_CANARIAS:
+        prov_campo = PREFIJO_A_PROVINCIA.get(prov_id) if prov_id else None
+    prov_isla = ISLA_A_PROVINCIA.get(limpiar(registro.get("direccion_isla_id")))
+    mun_id = limpiar(registro.get("direccion_municipio_id"))
+    prov_mun = PREFIJO_A_PROVINCIA.get(mun_id[:2]) if mun_id else None
+
+    pistas = [p for p in (prov_campo, prov_isla, prov_mun) if p]
+    if not pistas:
+        return None, reparaciones
+    mas_votada, votos = Counter(pistas).most_common(1)[0]
+    provincia = mas_votada if votos >= 2 else (prov_campo or pistas[0])
+
+    original = str(registro.get("direccion_provincia_nombre") or "").strip()
+    if prov_campo != provincia:
+        reparaciones.append(f"provincia '{original}' no válida o incoherente -> {provincia} "
+                            f"(deducida de la isla y del código de municipio)")
+    if prov_mun and prov_mun != provincia:
+        reparaciones.append(f"código de municipio {mun_id} incoherente con la provincia {provincia} "
+                            f"(su prefijo es de {prov_mun}): se toma la localidad por su nombre")
+    return provincia, reparaciones
 
 
 def motivo_descarte_mapeo(registro: dict) -> str | None:
     """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido."""
-    nombre = limpiar(registro.get("denominacion"))
-    if not nombre:
+    if not limpiar(registro.get("denominacion")):
         return "sin nombre / denominación vacía"
-    localidad = limpiar(registro.get("direccion_municipio_nombre"))
-    if not localidad:
+    if not limpiar(registro.get("direccion_municipio_nombre")):
         return "sin localidad / municipio"
-    provincia = limpiar(registro.get("direccion_provincia_nombre"))
-    if not provincia:
-        return "sin provincia"
-
-    area = limpiar(registro.get("area_nombre"))
-    if not area:
-        return "sin área / ámbito"
-    if area == "Varios":
-        subarea = limpiar(registro.get("subarea_nombre"))
-        if not subarea:
-            return "sin subámbito (subárea no especificada)"
-        if subarea not in SUBAREA_A_AMBITO:
-            return f"subámbito no contemplado ({subarea})"
-    elif area not in AREA_A_AMBITO:
-        return f"ámbito no contemplado ({area})"
-
-    return None
+    prov_campo = limpiar(registro.get("direccion_provincia_nombre"))
+    prov_id = limpiar(registro.get("direccion_provincia_id"))
+    if prov_campo and prov_id not in PREFIJO_A_PROVINCIA and prov_campo not in PROVINCIAS_CANARIAS:
+        return f"provincia de fuera de Canarias ({prov_campo})"
+    if getProvincia(registro)[0] is None:
+        return "sin provincia (ni en el campo provincia, ni en la isla, ni en el código de municipio)"
+    return None   # el ámbito que falte lo pone la IA; si no puede, se rechaza después ("sin ámbito")
 
 
 def mapear(registro: dict) -> dict | None:
     """PASO 2: convierte un registro del JSON al esquema global. Devuelve None si no vale."""
-    nombre = limpiar(registro.get("denominacion"))
-    localidad = limpiar(registro.get("direccion_municipio_nombre"))
-    provincia = limpiar(registro.get("direccion_provincia_nombre"))
-    ambito = getAmbito(registro)
-
-    # La BD exige obligatoriamente nombre, localidad, provincia y ámbito válido. Si algun campo no tiene valor, no se meterá a la BD
-    if not nombre or not localidad or not provincia or ambito is None:
+    if motivo_descarte_mapeo(registro) is not None:
         return None
 
+    nombre = limpiar(registro.get("denominacion"))
+    localidad = articulo_delante(limpiar(registro.get("direccion_municipio_nombre")))
+    provincia, reparaciones = getProvincia(registro)
+
     # Campos usados que venían como "_U" y limpiar() ha dejado en blanco
-    vacios = [c for c in CAMPOS_CON_U if (registro.get(c) or "").strip() == "_U"]
-    reparaciones = [f"valor '_U' convertido a vacío en: {', '.join(vacios)}"] if vacios else []
+    vacios = [c for c in CAMPOS_CON_U if str(registro.get(c) or "").strip() == "_U"]
+    if vacios:
+        reparaciones.append(f"valor '_U' convertido a vacío en: {', '.join(vacios)}")
 
     return {
         "nombre": nombre,
-        "ambito": ambito,
+        "ambito": getAmbito(registro),   # None -> lo asigna el bot de IA
         "direccion": getDireccion(registro),
         "codigo_postal": "",  # Canarias no incluye CP en origen
         "longitud": None,     # Canarias no incluye coordenadas en origen
-        "latitud": None,      # Canarias no incluye coordenadas en origen
+        "latitud": None,
         "descripcion": "",
         "contacto": limpiar(registro.get("telefono_1")),
         "url": limpiar(registro.get("pagina_web")),

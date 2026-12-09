@@ -95,7 +95,8 @@ def _preguntar_con_reintentos(api_key: str, r: dict) -> str:
 def _preguntar(api_key: str, r: dict) -> str:
     prompt = (
         "Clasifica esta ONG en exactamente uno de estos ámbitos: "
-        f"{', '.join(AMBITOS)}. Si no encaja en ninguno responde NINGUNO.\n"
+        f"{', '.join(AMBITOS)}. Elige siempre el que más se parezca a su actividad, aunque no "
+        "encaje del todo. Responde NINGUNO solo si el nombre no da ninguna pista (vacío, un código...).\n"
         f"Nombre: {r['nombre']}\nNaturaleza: {r.get('descripcion', '')}\nWeb: {r.get('url', '')}\n"
         "Responde SOLO con la clave, sin nada más."
     )

@@ -7,20 +7,16 @@ API manda como JSON al front-end (recuadro "Resultados de la carga").
 Diferencia con la Parte 1: la carga ya NO vacía la BD. Borrar es una acción aparte
 (DELETE /api/almacen); el upsert evita que se dupliquen entidades al cargar dos veces.
 """
-import json
 import re
-from urllib.error import URLError
-from urllib.request import urlopen
 
 from ongfinder.bots.bot_IA_ambitos import asignar_ambitos
 from ongfinder.bots.bot_general import cerrar_bot, completar
 from ongfinder.db.repository import count, upsert_records
 from ongfinder.extractors import extractor_canarias, extractor_cat, extractor_cv
-from ongfinder.extractors.comun import guardar_json
+from ongfinder.extractors.comun import coordenadas_en_provincia, guardar_json
 
 EXTRACTORES = {"cv": extractor_cv, "canarias": extractor_canarias, "cat": extractor_cat}
 NOMBRE_COMUNIDAD = {"cv": "Comunitat Valenciana", "canarias": "Canarias", "cat": "Catalunya"}
-WRAPPER_CANARIAS_URL = "http://127.0.0.1:8003/entidades"
 
 # Nº de registros por fuente que se procesan (bot + BD). Sirve para probar con los datasets
 # grandes sin esperar horas al bot. Poner None para procesarlos todos.
@@ -35,13 +31,19 @@ class ErrorFuente(Exception):
 # Filtros (iguales que en la Parte 1)
 # ---------------------------------------------------------------------------
 
-def motivo_descarte(registro: dict, prefijo_a_provincia: dict) -> str | None:
+def motivo_descarte(registro: dict, prefijo_a_provincia: dict, extractor=None) -> str | None:
     """Devuelve por qué el registro no puede entrar en la BD, o None si es válido."""
     if registro["ambito"] is None:
         return "sin ámbito"
+    # Las coordenadas son criterio de búsqueda: sin ellas el registro no puede entrar (R5)
+    if registro["latitud"] is None or registro["longitud"] is None:
+        return "sin coordenadas (no se pudieron obtener a partir de la dirección)"
+    if not coordenadas_en_provincia(registro["latitud"], registro["longitud"], registro["provincia"]):
+        return (f"coordenadas obtenidas ({registro['latitud']:.5f}, {registro['longitud']:.5f}) "
+                f"fuera de la provincia {registro['provincia']}")
     cp = registro["codigo_postal"]
     if not cp:
-        return "sin código postal"
+        return "sin código postal (no se pudo obtener por scraping)"
     if not re.fullmatch(r"\d{5}", cp):
         return f"código postal mal formado ({cp})"
     provincia_cp = prefijo_a_provincia.get(cp[:2])
@@ -50,14 +52,17 @@ def motivo_descarte(registro: dict, prefijo_a_provincia: dict) -> str | None:
     if registro["provincia"] != provincia_cp:
         return (f"código postal {cp} de {provincia_cp}, no coincide con la provincia "
                 f"declarada ({registro['provincia']})")
-    return None
+    # Comprobación propia de la fuente, si la tiene (Cataluña: CP obtenido de otro municipio)
+    comprobar = getattr(extractor, "motivo_descarte_completado", None)
+    return comprobar(registro) if comprobar else None
 
 
-def separar_validos(registros: list[dict], prefijo_a_provincia: dict) -> tuple[list[dict], list[dict]]:
+def separar_validos(registros: list[dict], prefijo_a_provincia: dict,
+                    extractor=None) -> tuple[list[dict], list[dict]]:
     """Separa los registros que entran en la BD de los descartados (con su motivo, para informar)."""
     validos, descartados = [], []
     for r in registros:
-        motivo = motivo_descarte(r, prefijo_a_provincia)
+        motivo = motivo_descarte(r, prefijo_a_provincia, extractor)
         if motivo:
             descartados.append({**r, "motivo": motivo})
         else:
@@ -107,6 +112,28 @@ def separar_duplicados_identicos(registros: list[dict]) -> tuple[list[dict], lis
     return unicos, duplicados
 
 
+def separar_misma_entidad(registros: list[dict]) -> tuple[list[dict], list[dict]]:
+    """Separa los registros que, ya en el esquema global, son la misma entidad que uno anterior.
+
+    La BD identifica una entidad por (nombre, localidad, ámbito). Dos filas de la fuente que solo
+    se diferencian en campos que no pasan al esquema global (id, tipo de centro, subárea...) acaban
+    siendo la misma entidad: se carga la primera y las demás se informan como duplicadas. Así el
+    informe cuadra con lo que hay en la BD (G12) y no se hace scraping dos veces.
+    """
+    vistos: dict[tuple, str] = {}
+    unicos, duplicados = [], []
+    for r in registros:
+        clave = (r["nombre"].strip().lower(), r["localidad"].strip().lower(),
+                 r["provincia"], r["ambito"])
+        if clave in vistos:
+            duplicados.append({**r, "motivo": "registro duplicado: misma entidad (nombre, localidad y "
+                                              "ámbito) que otro registro anterior de la fuente"})
+        else:
+            vistos[clave] = r["nombre"]
+            unicos.append(r)
+    return unicos, duplicados
+
+
 def completar_e_informar(registros: list[dict]) -> list[dict]:
     """Llama al bot y anota en "reparaciones" los valores que faltaban y ha conseguido rellenar."""
     faltaba = [(r["latitud"] is None, not r["codigo_postal"]) for r in registros]
@@ -115,9 +142,10 @@ def completar_e_informar(registros: list[dict]) -> list[dict]:
         if sin_coords and r["latitud"] is not None:
             r["reparaciones"].append(f"sin coordenadas -> obtenidas por scraping a partir de la dirección "
                                      f"(lat {r['latitud']:.6f}, lon {r['longitud']:.6f})")
+        origen_cp = r.pop("origen_cp", "las coordenadas")
         if sin_cp and r["codigo_postal"]:
             r["reparaciones"].append(f"sin código postal -> {r['codigo_postal']} obtenido por scraping "
-                                     f"a partir de las coordenadas")
+                                     f"a partir de {origen_cp}")
     return registros
 
 
@@ -128,17 +156,10 @@ def completar_e_informar(registros: list[dict]) -> list[dict]:
 def obtener_origen(nombre: str) -> list[dict]:
     """PASO 1: datos de la fuente tal cual, en JSON.
 
-    Canarias los pide a su wrapper por HTTP; CV y CAT usan extractor.leer_fuente(), que es donde
-    cada compañero cambia la lectura del fichero por la llamada a su wrapper.
+    Las tres fuentes se piden por HTTP a su wrapper (extractor.leer_fuente()).
     """
     try:
-        if nombre == "canarias":
-            with urlopen(WRAPPER_CANARIAS_URL, timeout=60) as respuesta:
-                return json.load(respuesta)
         return EXTRACTORES[nombre].leer_fuente()
-    except URLError as e:
-        raise ErrorFuente(f"No se pudo conectar con el wrapper de {NOMBRE_COMUNIDAD[nombre]} "
-                          f"en {WRAPPER_CANARIAS_URL}. ¿Está arrancado?") from e
     except Exception as e:   # wrapper caído, fichero ilegible, etc.
         raise ErrorFuente(f"No se pudieron leer los datos de {NOMBRE_COMUNIDAD[nombre]}: {e}") from e
 
@@ -190,18 +211,22 @@ def procesar_fuente(nombre: str) -> dict:
     con_ambito, sin_ambito = separar_por_ambito(globales)
     rechazar(sin_ambito)
 
+    # 3b. Filas distintas en la fuente que son la misma entidad en el esquema global
+    con_ambito, misma_entidad = separar_misma_entidad(con_ambito)
+    rechazar(misma_entidad)
+
     # 4. Bot: coordenadas y CP que falten
     con_ambito = completar_e_informar(con_ambito)
     guardar_json(con_ambito, f"{nombre}.json")
 
     # 5. Filtro final (CP válido y de la provincia correcta)
-    validos, descartados_cp = separar_validos(con_ambito, extractor.PREFIJO_A_PROVINCIA)
+    validos, descartados_cp = separar_validos(con_ambito, extractor.PREFIJO_A_PROVINCIA, extractor)
     rechazar(descartados_cp)
     for v in validos:
         seguimiento[v["orig_idx"]] = {"estado": "anadido", "nombre": v["nombre"],
                                       "reparaciones": v.get("reparaciones", [])}
 
-    descartados = duplicados_identicos + descartados_mapeo + sin_ambito + descartados_cp
+    descartados = duplicados_identicos + descartados_mapeo + sin_ambito + misma_entidad + descartados_cp
     guardar_json(descartados, f"{nombre}_descartados.json")
 
     # 6. Carga en la BD

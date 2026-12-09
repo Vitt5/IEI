@@ -1,8 +1,13 @@
 """Extractor Catalunya (fuente XML, recibida en JSON a través del wrapper CAT)."""
 import re
+import xml.etree.ElementTree as ET
+from collections import Counter
+from functools import lru_cache
+
 import requests
 
 from ongfinder import config
+from ongfinder.extractors.comun import DATA, articulo_delante
 
 # La provincia no viene en el XML: se saca de los 2 primeros dígitos del código postal
 PREFIJO_A_PROVINCIA = {
@@ -28,58 +33,146 @@ def leer_fuente() -> list[dict]:
     return respuesta.json()
 
 
+# Fichero completo de Cataluña: se usa como tabla municipio -> provincia (el XML no trae provincia)
+FICHERO_MUNICIPIOS = DATA / "datosCompletos" / "Entitats_ONGD_pretty.xml"
+
+
+def _clave(municipi: str) -> str:
+    """Clave para comparar municipios aunque vengan sin espacios: solo letras, en minúscula."""
+    return "".join(c for c in municipi.lower() if c.isalpha())
+
+
+@lru_cache(maxsize=1)
+def _referencia_municipios() -> tuple[dict[str, str], dict[str, set[str]]]:
+    """Lee el fichero completo y devuelve dos tablas, por municipio:
+      - provincia, por mayoría del prefijo del CP (el XML no trae campo provincia);
+      - los 3 primeros dígitos habituales de sus CP (p. ej. Barcelona -> {'080'}). Solo cuentan los
+        que suponen al menos el 25 % de sus registros (el fichero tiene algún CP mal puesto) y solo
+        se rellena para municipios con 3 registros o más, para no decidir con un único dato.
+    """
+    votos: dict[str, Counter] = {}
+    try:
+        for entitat in ET.parse(FICHERO_MUNICIPIOS).getroot():
+            municipi = (entitat.findtext("municipi") or "").strip()
+            cp = (entitat.findtext("codi_postal") or "").strip()
+            if municipi and re.fullmatch(r"\d{5}", cp) and cp[:2] in PREFIJO_A_PROVINCIA:
+                votos.setdefault(_clave(municipi), Counter())[cp] += 1
+    except (OSError, ET.ParseError):
+        return {}, {}
+    provincias, prefijos = {}, {}
+    for mun, cps in votos.items():
+        por_provincia = Counter()
+        for cp, n in cps.items():
+            por_provincia[PREFIJO_A_PROVINCIA[cp[:2]]] += n
+        provincia = por_provincia.most_common(1)[0][0]
+        provincias[mun] = provincia
+        total = sum(cps.values())
+        if total >= 3:
+            por_prefijo = Counter()
+            for cp, n in cps.items():
+                por_prefijo[cp[:3]] += n
+            prefijos[mun] = {pre for pre, n in por_prefijo.items() if n / total >= 0.25}
+    return provincias, prefijos
+
+
+def tabla_municipios() -> dict[str, str]:
+    """Municipio -> provincia. Así la provincia sale del MUNICIPIO y no del CP del registro,
+    que puede venir mal (CAT6: Quepo traía CP 17012 de Girona con municipio Barcelona)."""
+    return _referencia_municipios()[0]
+
+
+def motivo_descarte_completado(registro: dict) -> str | None:
+    """Tras el bot: comprueba que el CP obtenido por scraping es de ese municipio.
+
+    Si la dirección es ambigua (p. ej. hay una calle con el mismo nombre en otra ciudad) el
+    scraper devuelve un punto de otro municipio, y su CP lo delata. En ese caso se rechaza con
+    motivo en vez de cargar un CP y unas coordenadas erróneos (CAT6: Quepo salió en Terrassa)."""
+    if not registro.get("cp_por_scraping"):
+        return None
+    conocidos = _referencia_municipios()[1].get(_clave(registro.get("municipi_origen") or ""))
+    cp = registro["codigo_postal"]
+    if conocidos and cp and cp[:3] not in conocidos:
+        return (f"el código postal obtenido por scraping ({cp}) no es de {registro['localidad']}: "
+                f"la dirección no se ha podido localizar con seguridad")
+    return None
+
+
+def normalizar_cp(cp: str, reparaciones: list[str]) -> str:
+    """CP de 4 cifras -> se le añade el 0 inicial (CAT4: '8006' -> '08006')."""
+    cp = cp.strip()
+    if re.fullmatch(r"\d{4}", cp):
+        reparaciones.append(f"código postal de 4 cifras ('{cp}') -> '0{cp}' (se había perdido el 0 inicial)")
+        return "0" + cp
+    return cp
+
+
+def provincia_y_cp(registro: dict, reparaciones: list[str]) -> tuple[str | None, str]:
+    """Decide provincia y CP. Si el CP no cuadra con el municipio, se deja vacío para que el bot
+    lo obtenga por scraping a partir de la dirección (CAT5 ADESOX 99033, CAT6 Quepo 17012)."""
+    cp = normalizar_cp(registro.get("codi_postal") or "", reparaciones)
+    prov_cp = PREFIJO_A_PROVINCIA.get(cp[:2]) if re.fullmatch(r"\d{5}", cp) else None
+    prov_mun = tabla_municipios().get(_clave(registro.get("municipi") or ""))
+
+    if prov_mun is None:          # municipio desconocido: solo queda el CP
+        return prov_cp, cp
+    if prov_cp is None and cp:
+        reparaciones.append(f"código postal '{cp}' no válido para Cataluña -> se obtendrá por scraping "
+                            f"a partir de la dirección (provincia {prov_mun} por el municipio)")
+        return prov_mun, ""
+    if prov_cp is not None and prov_cp != prov_mun:
+        reparaciones.append(f"código postal {cp} es de {prov_cp}, pero el municipio es de {prov_mun} "
+                            f"-> provincia {prov_mun}; el CP se obtendrá por scraping a partir de la dirección")
+        return prov_mun, ""
+    return prov_mun, cp
+
+
 def motivo_descarte_mapeo(registro: dict) -> str | None:
     """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido."""
-    nombre = registro.get("nom_de_l_entitat", "").strip()
-    if not nombre:
+    if not (registro.get("nom_de_l_entitat") or "").strip():
         return "sin nombre / denominación vacía"
-    localidad = separar_palabras(registro.get("municipi", "").strip())
-    if not localidad:
+    if not (registro.get("municipi") or "").strip():
         return "sin localidad / municipio"
-    codigo_postal = registro.get("codi_postal", "").strip()
-    provincia = PREFIJO_A_PROVINCIA.get(codigo_postal[:2])
-    if not provincia:
-        if not codigo_postal:
-            return "sin código postal"
-        if not re.fullmatch(r"\d{5}", codigo_postal):
-            return f"código postal mal formado ({codigo_postal})"
-        return f"código postal de otra comunidad o prefijo no catalán ({codigo_postal})"
+    provincia, _ = provincia_y_cp(registro, [])
+    if provincia is None:
+        cp = (registro.get("codi_postal") or "").strip()
+        if not cp:
+            return "sin código postal ni municipio conocido para deducir la provincia"
+        return f"código postal no catalán ({cp}) y municipio desconocido: no se puede deducir la provincia"
     return None
 
 
 def mapear(registro: dict) -> dict | None:
     """PASO 2: convierte un registro del XML al esquema global. Devuelve None si no vale."""
-    nombre = registro["nom_de_l_entitat"].strip()
-    municipi = registro["municipi"].strip()
-    localidad = separar_palabras(municipi)
-    adreca = registro["adre_a"].strip()
-    direccion = separar_palabras(adreca)
-    codigo_postal = registro["codi_postal"].strip()
-    provincia = PREFIJO_A_PROVINCIA.get(codigo_postal[:2])   # None si el CP es de fuera de Catalunya
-
-    if not nombre or not localidad or not provincia:
+    if motivo_descarte_mapeo(registro) is not None:
         return None
 
-    # Se informa de cada campo al que se le han separado las palabras
+    nombre = registro["nom_de_l_entitat"].strip()
+    municipi = registro["municipi"].strip()
+    localidad = nombre_municipio(municipi)
+    adreca = (registro.get("adre_a") or "").strip()
+    direccion = limpiar_direccion(adreca)
     reparaciones = []
-    for campo, original, separado in [("localidad", municipi, localidad), ("direccion", adreca, direccion)]:
-        if original != separado:
-            reparaciones.append(f"{campo} '{original}' venía con las palabras juntas -> '{separado}' "
-                                f"(se asume que cada mayúscula marca el inicio de una palabra)")
+    provincia, codigo_postal = provincia_y_cp(registro, reparaciones)
+
+    if localidad != municipi:
+        reparaciones.append(f"localidad '{municipi}' venía sin espacios -> '{localidad}'")
+    if direccion != adreca:
+        reparaciones.append(f"direccion '{adreca}' venía con las palabras juntas -> '{direccion}'")
 
     return {
         "nombre": nombre,
-        "ambito": None,           # no viene en el XML: lo asignará el bot de la IA desde main
+        "ambito": None,           # no viene en el XML: lo asignará el bot de la IA
         "direccion": direccion,
-        "codigo_postal": codigo_postal,
-        "longitud": None,         # no vienen en el XML: las busca bot_general desde main
+        "codigo_postal": codigo_postal,   # "" -> lo obtiene el bot
+        "longitud": None,         # no vienen en el XML: las busca bot_general
         "latitud": None,
-        "descripcion": registro["naturalesa"].strip(),
+        "descripcion": (registro.get("naturalesa") or "").strip(),
         "contacto": getContacto(registro),
-        "url": registro["web"].strip(),
+        "url": (registro.get("web") or "").strip(),
         "localidad": localidad,
         "provincia": provincia,
         "reparaciones": reparaciones,   # no va a la BD: main.py lo muestra por pantalla
+        "municipi_origen": municipi,    # no va a la BD: para comprobar el CP que obtenga el bot
     }
 
 
@@ -87,7 +180,7 @@ def mapear(registro: dict) -> dict | None:
 def getContacto(registro: dict) -> str:
     contactos = []
     for campo in ["tel_fon", "tel_fon_m_bil", "correu_electr_nic"]:
-        for valor in registro[campo].split("\n"):   # algunos campos traen 2 números en líneas distintas
+        for valor in (registro.get(campo) or "").split("\n"):   # algunos campos traen 2 números en líneas distintas
             if valor.strip():
                 contactos.append(valor.strip())
     return " // ".join(contactos)
@@ -102,3 +195,55 @@ def separar_palabras(texto: str) -> str:
             resultado += " "
         resultado += letra
     return resultado
+
+
+# Partículas que quedan pegadas al final de una palabra cuando el XML pierde los espacios
+# ("SantaColomadeGramenet" -> "Santa Colomade Gramenet" -> "Santa Coloma de Gramenet").
+# Se comprueban en este orden (las largas primero).
+_PARTICULAS = [("dels", "dels"), ("dela", "de la"), ("del", "del"), ("de", "de"),
+               ("les", "les"), ("ila", "i la"), ("i", "i")]
+
+
+def _separar_particula(palabra: str) -> str:
+    for pegada, separada in _PARTICULAS:
+        if palabra.endswith(pegada) and len(palabra) - len(pegada) >= 3 and palabra[-len(pegada) - 1].islower():
+            return f"{_separar_particula(palabra[:-len(pegada)])} {separada}"
+    return palabra
+
+
+# Palabras que acaban en "de" sin ser la partícula
+_NO_PARTICULA = {"alcalde", "conde", "verde", "grande"}
+
+
+def limpiar_direccion(adreca: str) -> str:
+    """Reconstruye la dirección para que el scraper la encuentre:
+    "AvRasosdePeguera,67baixos1" -> "Av Rasos de Peguera, 67 baixos 1"."""
+    texto = separar_palabras(adreca)
+    texto = re.sub(r"\s*,\s*", ", ", texto)                       # espacio tras la coma
+    texto = re.sub(r"(?<=[^\W\d_])(?=\d)", " ", texto)             # "Martí19" -> "Martí 19"
+    texto = re.sub(r"(?<=\d)(?=[^\W\d_]{2,})", " ", texto)         # "67baixos" -> "67 baixos"
+    palabras = []
+    trozos = texto.split(" ")
+    for i, p in enumerate(trozos):
+        if p.isalpha() and p.lower() not in _NO_PARTICULA:
+            for pegada, separada in (("dels", "dels"), ("dela", "de la"), ("del", "del"), ("de", "de")):
+                if p.endswith(pegada) and len(p) - len(pegada) >= 3 and p[-len(pegada) - 1].islower():
+                    p = f"{p[:-len(pegada)]} {separada}"
+                    break
+            else:
+                # "i" de los nombres compuestos ("Costai Cuxart" -> "Costa i Cuxart"): solo si
+                # detrás viene otro nombre en mayúscula, para no partir palabras que acaban en "i"
+                siguiente = trozos[i + 1] if i + 1 < len(trozos) else ""
+                if p.endswith("i") and len(p) >= 4 and p[-2] in "aeo" and siguiente[:1].isupper():
+                    p = f"{p[:-1]} i"
+        palabras.append(p)
+    return " ".join(palabras).strip()
+
+
+def nombre_municipio(municipi: str) -> str:
+    """Reconstruye el nombre del municipio: separa palabras y partículas y recoloca el artículo.
+    "HospitaletdeLlobregat(L')" -> "L'Hospitalet de Llobregat"."""
+    texto = re.sub(r"(?<=[a-zà-ÿ])d'", " d'", separar_palabras(municipi))   # "Bisbald'Empordà"
+    palabras = texto.split()
+    palabras = [_separar_particula(p) for p in palabras[:-1]] + palabras[-1:]
+    return articulo_delante(" ".join(palabras))
