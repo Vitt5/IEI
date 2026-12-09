@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Carga del almacén de datos</title>
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <nav class="menu" aria-label="Secciones">
+    <a href="busqueda.html">Búsqueda</a>
+    <a href="carga.html" aria-current="page">Carga</a>
+  </nav>
+
+  <main class="ventana">
+    <h1 class="centrado">Carga del almacén de datos</h1>
+    <p id="estado-almacen" class="nota centrado">Consultando el almacén…</p>
+
+    <form id="formulario" novalidate>
+      <fieldset class="fuentes">
+        <legend>Seleccione fuente:</legend>
+        <div class="opciones">
+          <label><input type="checkbox" id="todas"> Seleccionar todas</label>
+          <label><input type="checkbox" name="fuente" value="cat"> Catalunya</label>
+          <label><input type="checkbox" name="fuente" value="cv"> Comunitat Valenciana</label>
+          <label><input type="checkbox" name="fuente" value="canarias"> Canarias</label>
+        </div>
+      </fieldset>
+
+      <div class="botones centrado">
+        <button type="reset" class="boton boton-cancelar">Cancelar</button>
+        <button type="submit" class="boton boton-principal" id="btn-cargar">Cargar</button>
+        <button type="button" class="boton boton-borrar" id="btn-borrar">Borrar almacén de datos</button>
+      </div>
+      <p id="confirmar-borrado" class="aviso centrado" hidden>
+        Se borrarán todas las entidades. Pulsa otra vez para confirmar.
+      </p>
+    </form>
+
+    <h2>Resultados de la carga:</h2>
+    <p id="error" class="aviso" role="alert" hidden></p>
+    <div id="resultados" class="caja" aria-live="polite">
+      <p class="nota">Marca las fuentes y pulsa Cargar.</p>
+    </div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/carga.js"></script>
+</body>
+</html>
