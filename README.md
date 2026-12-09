@@ -15,6 +15,14 @@ Lanzar script para lanzar todas las apis
 ``` bash
 powershell -ExecutionPolicy Bypass -File scripts/arrancar.ps1
 ```
+
+En Mac/Linux (Ctrl+C para todo; si el 8080 está ocupado: `PUERTO_WEB=8090 ./scripts/arrancar.sh`;
+en la máquina virtual, para entrar desde otro ordenador: `HOST=0.0.0.0 ./scripts/arrancar.sh`):
+
+```bash
+./scripts/arrancar.sh
+```
+
 Luego abrir la página web en
 http://localhost:8080/busqueda.html
 
