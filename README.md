@@ -39,6 +39,8 @@ Cada API tiene su documentación OpenAPI/Swagger en `http://localhost:<puerto>/d
      el front-end llama a las APIs en la misma IP desde la que se abre la página).
    - `--sin-navegador` para no abrir el navegador.
    - En Windows también vale `scripts\arrancar.ps1`, que hace lo mismo.
+   - En Mac/Linux también vale `./scripts/arrancar.sh` (guarda la salida de cada servicio en `logs/`;
+     `HOST=0.0.0.0` para la máquina virtual y `PUERTO_WEB=8090` si el 8080 está ocupado).
 
 ## Carga desde consola (archivos de la Entrega 1)
 

@@ -66,10 +66,42 @@ async function cargarMapa() {
     if (entidades.length === 0) {
       estadoMapa.textContent = "El almacén está vacío. Carga datos desde la página Carga.";
     } else {
-      estadoMapa.textContent = `${conCoordenadas.toLocaleString("es")} entidades en el mapa.`;
+      totalEnMapa = conCoordenadas;
+      actualizarZona();
+      mapa.on("moveend", () => {
+        clearTimeout(temporizadorZona);
+        temporizadorZona = setTimeout(actualizarZona, 300);
+      });
     }
   } catch (err) {
     estadoMapa.textContent = err.message;
+  }
+}
+
+// ---------- Zona visible (GET /api/entidades/zona) ----------
+
+let totalEnMapa = 0;
+let temporizadorZona = null;
+let peticionZona = 0;
+
+// Pregunta a la API qué entidades hay en el rectángulo que se ve y lo indica bajo el mapa
+async function actualizarZona() {
+  const b = mapa.getBounds();
+  const params = new URLSearchParams({
+    min_lat: Math.max(b.getSouth(), -90).toFixed(5), min_lon: Math.max(b.getWest(), -180).toFixed(5),
+    max_lat: Math.min(b.getNorth(), 90).toFixed(5), max_lon: Math.min(b.getEast(), 180).toFixed(5),
+  });
+  const estaPeticion = ++peticionZona;
+  try {
+    const enZona = await pedirJSON(`${API_BUSQUEDA}/api/entidades/zona?${params}`);
+    if (estaPeticion !== peticionZona) return; // ya hay una petición más reciente
+    const n = enZona.length.toLocaleString("es");
+    estadoMapa.textContent = `${n} ${enZona.length === 1 ? "entidad" : "entidades"} en la zona visible `
+      + `(${totalEnMapa.toLocaleString("es")} en total en el mapa).`;
+  } catch {
+    if (estaPeticion === peticionZona) {
+      estadoMapa.textContent = `${totalEnMapa.toLocaleString("es")} entidades en el mapa.`;
+    }
   }
 }
 

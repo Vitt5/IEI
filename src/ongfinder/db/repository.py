@@ -6,6 +6,15 @@ _FIELDS = ("nombre", "ambito", "direccion", "codigo_postal", "longitud", "latitu
            "descripcion", "contacto", "url")
 
 
+def _sin_tildes(expr: str) -> str:
+    """Expresión SQL que pasa a minúsculas y quita las tildes, para comparar sin tenerlas en cuenta.
+
+    Así "valencia" encuentra "València" y "castellon" encuentra "Castelló/Castellón".
+    Se hace con translate() para no necesitar la extensión unaccent en la BD.
+    """
+    return f"translate(lower({expr}), 'áàâäãéèêëíìîïóòôöõúùûüñç', 'aaaaaeeeeiiiiooooouuuunc')"
+
+
 def upsert_records(records: list[dict]) -> int:
     """Carga registros del esquema global (salida de los extractores) en Provincia/Localidad/Entidad.
 
@@ -64,25 +73,36 @@ def _entidad(r: dict) -> Entidad:
 def search(ambito: str | None = None, texto: str | None = None,
            centro: tuple[float, float] | None = None,
            radio_km: float | None = None, localidad: str | None = None,
-           codigo_postal: str | None = None, provincia: str | None = None) -> list[Entidad]:
-    """Busca entidades por ámbito, texto libre, localidad, código postal, provincia y/o radio (km)."""
+           codigo_postal: str | None = None, provincia: str | None = None,
+           zona: tuple[float, float, float, float] | None = None) -> list[Entidad]:
+    """Busca entidades por ámbito, texto libre, localidad, código postal, provincia, radio (km)
+    y/o zona del mapa (min_lat, min_lon, max_lat, max_lon).
+
+    Los textos (localidad, provincia, texto libre) no distinguen mayúsculas ni tildes.
+    """
     params: dict = {}
     where = []
     if ambito:
         where.append("e.ambito = %(ambito)s")
         params["ambito"] = ambito
     if texto:
-        where.append("(e.nombre ILIKE %(t)s OR e.descripcion ILIKE %(t)s OR l.nombre ILIKE %(t)s)")
+        t = _sin_tildes("%(t)s")
+        where.append(f"({_sin_tildes('e.nombre')} LIKE {t} OR {_sin_tildes('e.descripcion')} LIKE {t} "
+                     f"OR {_sin_tildes('l.nombre')} LIKE {t})")
         params["t"] = f"%{texto}%"
     if localidad:
-        where.append("l.nombre ILIKE %(loc)s")
+        where.append(f"{_sin_tildes('l.nombre')} LIKE {_sin_tildes('%(loc)s')}")
         params["loc"] = f"%{localidad}%"
     if codigo_postal:
         where.append("e.codigo_postal LIKE %(cp)s")
         params["cp"] = f"{codigo_postal}%"
     if provincia:
-        where.append("p.nombre ILIKE %(prov)s")
+        where.append(f"{_sin_tildes('p.nombre')} LIKE {_sin_tildes('%(prov)s')}")
         params["prov"] = f"%{provincia}%"
+    if zona:
+        params["min_lat"], params["min_lon"], params["max_lat"], params["max_lon"] = zona
+        where.append("e.latitud BETWEEN %(min_lat)s AND %(max_lat)s "
+                     "AND e.longitud BETWEEN %(min_lon)s AND %(max_lon)s")
 
     dist = "NULL::float"
     if centro:
@@ -122,7 +142,7 @@ def buscar(localidad: str | None = None, codigo_postal: str | None = None,
 def buscar_en_zona(min_lat: float, min_lon: float, max_lat: float, max_lon: float,
                    ambito: str | None = None) -> list[Entidad]:
     """Entidades cuyas coordenadas caen dentro del rectángulo visible del mapa."""
-    raise NotImplementedError("Pendiente")
+    return search(ambito, zona=(min_lat, min_lon, max_lat, max_lon))
 
 
 def count() -> int:
