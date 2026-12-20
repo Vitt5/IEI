@@ -35,20 +35,9 @@ Cada API tiene su documentación OpenAPI/Swagger en `http://localhost:<puerto>/d
    Levanta los 3 wrappers, las 2 APIs y el front-end, espera a que respondan y abre
    `http://localhost:8080/busqueda.html`. **Ctrl+C** lo para todo.
 
-   - En la máquina virtual: `python main.py --host 0.0.0.0` (acepta conexiones de otros equipos;
-     el front-end llama a las APIs en la misma IP desde la que se abre la página).
-   - `--sin-navegador` para no abrir el navegador.
+   - Funciona igual en la máquina virtual: desde otro equipo se entra con la IP de la máquina
+     (`http://IP:8080/busqueda.html`); el front-end llama a las APIs en esa misma IP.
    - En Windows también vale `scripts\arrancar.ps1`, que hace lo mismo.
-
-## Carga desde consola (archivos de la Entrega 1)
-
-```bash
-python main.py --entrega
-```
-
-Arranca los wrappers y pregunta qué fuente cargar. **Vacía la BD antes de cargar** y, con una sola
-fuente (opciones 1, 2 y 3), genera `entrega1/Informe_XXX.txt` (insertados, reparados y rechazados)
-y `entrega1/Datos_XXX.txt` (volcado de las tablas).
 
 Lo extraído se guarda en `data/extraidos/`. Detalles de la implementación: [docs/GUIA.md](docs/GUIA.md);
 cambios tras la corrección de la entrega 1: [docs/CAMBIOS_ENTREGA1.md](docs/CAMBIOS_ENTREGA1.md).
