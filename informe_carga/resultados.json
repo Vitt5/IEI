@@ -1,0 +1,787 @@
+{
+  "cv": {
+    "fuente": "cv",
+    "comunidad": "Comunitat Valenciana",
+    "leidos": 12,
+    "mapeados": 10,
+    "procesados": 10,
+    "cargados": 9,
+    "reparados": 5,
+    "descartados": 3,
+    "registros": [
+      {
+        "estado": "anadido",
+        "nombre": "CENTRO OCUPACIONAL LA COSTERA CANAL",
+        "reparaciones": []
+      },
+      {
+        "estado": "anadido",
+        "nombre": "CENTRO CASAVERDE ELCHE",
+        "reparaciones": [
+          "municipio vacío -> 'Elx/Elche' (deducido del código INE 03065)"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "RESIDENCIA P.M.D. SOLIMAR MASSANASSA",
+        "reparaciones": []
+      },
+      {
+        "estado": "anadido",
+        "nombre": "RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES NTRA. SRA. DE LA ESTRELLA",
+        "reparaciones": [
+          "provincia vacía -> València/Valencia (deducida del código INE 46244)"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "CDIAT DE PENYAGOLOSA",
+        "reparaciones": [
+          "coordenadas UTM (0, 0) fuera de la Comunitat Valenciana (lat 0.00, lon -7.49): se descartan y se obtendrán a partir de la dirección",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 40.214472, lon -0.171549)"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "CENTRO ATENCION DIURNA PARA PERSONAS CON DISCAPACIDAD EN SITUACION DE DEPENDENCIA \"GREGORIO ORTIZ",
+        "reparaciones": [
+          "provincia 'Castelló/Castellón' incoherente con el código INE 03902 -> Alacant/Alicante"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "CENTRE DE DIA AFDEM",
+        "reparaciones": []
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "Entidad sin nombre",
+        "motivo": "sin nombre / denominación vacía"
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "RESIDENCIA P.M.D. SOLIMAR MASSANASSA",
+        "motivo": "registro duplicado idéntico (todos sus datos son iguales a uno anterior)"
+      },
+      {
+        "estado": "anadido",
+        "nombre": "CENTRO DE REHABILITACIÓN E INTEGRACIÓN SOCIAL PARA ENFERMOS MENTALES CRÓNICOS GRAN VÍA",
+        "reparaciones": [
+          "municipio 'Castellón de la Plana' escrito de otra forma -> 'Castelló de la Plana' (nombre del código INE 12040)"
+        ]
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "CENTRE DE DIA AFDEM",
+        "motivo": "registro duplicado: misma entidad (nombre, localidad y ámbito) que otro registro anterior de la fuente"
+      },
+      {
+        "estado": "anadido",
+        "nombre": "CENTRO OCUPACIONAL \"BELCAIRE\"",
+        "reparaciones": []
+      }
+    ],
+    "error": null,
+    "fecha": "20/12/2026 18:45",
+    "en_bd": 9,
+    "tablas": {
+      "provincia": [
+        {
+          "codigo": 1,
+          "nombre": "Alacant/Alicante"
+        },
+        {
+          "codigo": 2,
+          "nombre": "Castelló/Castellón"
+        },
+        {
+          "codigo": 3,
+          "nombre": "València/Valencia"
+        }
+      ],
+      "localidad": [
+        {
+          "codigo": 1,
+          "nombre": "Atzeneta del Maestrat",
+          "provincia_codigo": 2
+        },
+        {
+          "codigo": 2,
+          "nombre": "Castelló de la Plana",
+          "provincia_codigo": 2
+        },
+        {
+          "codigo": 3,
+          "nombre": "Elx/Elche",
+          "provincia_codigo": 1
+        },
+        {
+          "codigo": 4,
+          "nombre": "Massanassa",
+          "provincia_codigo": 3
+        },
+        {
+          "codigo": 5,
+          "nombre": "Pilar de la Horadada",
+          "provincia_codigo": 1
+        },
+        {
+          "codigo": 6,
+          "nombre": "Torrent",
+          "provincia_codigo": 3
+        },
+        {
+          "codigo": 7,
+          "nombre": "Xàtiva",
+          "provincia_codigo": 3
+        },
+        {
+          "codigo": 8,
+          "nombre": "la Vall d'Uixó",
+          "provincia_codigo": 2
+        }
+      ],
+      "entidad": [
+        {
+          "cod_entidad": 1,
+          "nombre": "CENTRO OCUPACIONAL LA COSTERA CANAL",
+          "ambito": "DISCAPACIDAD",
+          "direccion": "calle VALERIO CATULO, 1",
+          "codigo_postal": "46800",
+          "longitud": -0.5282891369563366,
+          "latitud": 38.9836558892631,
+          "descripcion": "PERSONAS CON DISCAPACIDAD",
+          "contacto": "962283801 // CENTROCOSTERA_ADMINISTRACION@HOTMAIL.COM",
+          "url": "",
+          "localidad_codigo": 7
+        },
+        {
+          "cod_entidad": 2,
+          "nombre": "CENTRO CASAVERDE ELCHE",
+          "ambito": "MAYORES",
+          "direccion": "DE LA LIBERTAD, esq. C/MARIANO BENLLIURE, esq. C/VICENTE ALONSO PEREZ",
+          "codigo_postal": "03201",
+          "longitud": -0.6977607483292694,
+          "latitud": 38.267416855752785,
+          "descripcion": "PERSONAS MAYORES",
+          "contacto": "625509689",
+          "url": "",
+          "localidad_codigo": 3
+        },
+        {
+          "cod_entidad": 3,
+          "nombre": "RESIDENCIA P.M.D. SOLIMAR MASSANASSA",
+          "ambito": "MAYORES",
+          "direccion": "SAN JUAN, 22",
+          "codigo_postal": "46470",
+          "longitud": -0.39722319969830855,
+          "latitud": 39.41425304452276,
+          "descripcion": "PERSONAS MAYORES",
+          "contacto": "961255295 // massanassa@solimar.es",
+          "url": "",
+          "localidad_codigo": 4
+        },
+        {
+          "cod_entidad": 4,
+          "nombre": "RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES NTRA. SRA. DE LA ESTRELLA",
+          "ambito": "MAYORES",
+          "direccion": "ALCALA GALIANO, 2",
+          "codigo_postal": "46901",
+          "longitud": -0.48844087978392403,
+          "latitud": 39.40908824957195,
+          "descripcion": "PERSONAS MAYORES",
+          "contacto": "961556212 // INFO@RESIDENCIALAESTRELLA.COM",
+          "url": "",
+          "localidad_codigo": 6
+        },
+        {
+          "cod_entidad": 5,
+          "nombre": "CDIAT DE PENYAGOLOSA",
+          "ambito": "DISCAPACIDAD",
+          "direccion": "Avenida Sant Isidre Nº 55",
+          "codigo_postal": "12132",
+          "longitud": -0.1715488,
+          "latitud": 40.2144722,
+          "descripcion": "PERSONAS CON DISCAPACIDAD",
+          "contacto": "964370018 // notificaciones@penyagolosanord.es",
+          "url": "",
+          "localidad_codigo": 1
+        },
+        {
+          "cod_entidad": 6,
+          "nombre": "CENTRO ATENCION DIURNA PARA PERSONAS CON DISCAPACIDAD EN SITUACION DE DEPENDENCIA \"GREGORIO ORTIZ",
+          "ambito": "DISCAPACIDAD",
+          "direccion": "C/ CAÑADA DE PRAEZ, S/S",
+          "codigo_postal": "03191",
+          "longitud": -0.8114562906276014,
+          "latitud": 37.87638994669371,
+          "descripcion": "PERSONAS CON DISCAPACIDAD",
+          "contacto": "965352225 // direccioncda@pilardelahoradada.org",
+          "url": "",
+          "localidad_codigo": 5
+        },
+        {
+          "cod_entidad": 7,
+          "nombre": "CENTRE DE DIA AFDEM",
+          "ambito": "SALUD_MENTAL",
+          "direccion": "C/OBISPO SALINAS, 12-BAJO",
+          "codigo_postal": "12003",
+          "longitud": -0.03194874061715913,
+          "latitud": 39.9840144509882,
+          "descripcion": "PERSONAS CON ENFERMEDAD MENTAL",
+          "contacto": "964232245 // AFDEM.CS@HOTMAIL.COM",
+          "url": "",
+          "localidad_codigo": 2
+        },
+        {
+          "cod_entidad": 8,
+          "nombre": "CENTRO DE REHABILITACIÓN E INTEGRACIÓN SOCIAL PARA ENFERMOS MENTALES CRÓNICOS GRAN VÍA",
+          "ambito": "SALUD_MENTAL",
+          "direccion": "AVDA TARREGA MONTEBLANCO, 43",
+          "codigo_postal": "12006",
+          "longitud": -0.05276071062305572,
+          "latitud": 39.9792944626172,
+          "descripcion": "PERSONAS CON ENFERMEDAD MENTAL",
+          "contacto": "964219101",
+          "url": "",
+          "localidad_codigo": 2
+        },
+        {
+          "cod_entidad": 9,
+          "nombre": "CENTRO OCUPACIONAL \"BELCAIRE\"",
+          "ambito": "DISCAPACIDAD",
+          "direccion": "PDA. DE LA COVA, S/N",
+          "codigo_postal": "12600",
+          "longitud": -0.23377923762167094,
+          "latitud": 39.81252480413224,
+          "descripcion": "PERSONAS CON DISCAPACIDAD",
+          "contacto": "964696060 // IVAS_BELCAIRE@GVA.ES",
+          "url": "",
+          "localidad_codigo": 8
+        }
+      ]
+    }
+  },
+  "canarias": {
+    "fuente": "canarias",
+    "comunidad": "Canarias",
+    "leidos": 12,
+    "mapeados": 10,
+    "procesados": 10,
+    "cargados": 9,
+    "reparados": 4,
+    "descartados": 3,
+    "registros": [
+      {
+        "estado": "anadido",
+        "nombre": "Ciudad De San Juan De Dios",
+        "reparaciones": []
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Asoc Innova Project Social",
+        "reparaciones": []
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Asociacion Mesumaria",
+        "reparaciones": []
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Asoc Sociocultural Raiz Del Pueblo",
+        "reparaciones": [
+          "provincia '_U' no válida o incoherente -> Las Palmas (deducida de la isla y del código de municipio)",
+          "localidad 'Oliva La' con el artículo detrás -> 'La Oliva'",
+          "sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Asociacion Canaria Cooperacion Solidaridad Internacional",
+        "reparaciones": [
+          "sin ámbito en origen -> INCLUSION_SOCIAL asignado por IA a partir del nombre"
+        ]
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "Entidad sin denominación (NIF: G76783414)",
+        "motivo": "sin nombre / denominación vacía"
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Asociación De Celiacos Y Sensibles Al Gluten De Canarias Asoceca",
+        "reparaciones": [
+          "municipio '_U' -> 'Las Palmas de Gran Canaria' (deducido del código de municipio 35001)"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Lanzarote HelP-Lanzarote Ayuda",
+        "reparaciones": []
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "Asociacion Mesumaria",
+        "motivo": "registro duplicado idéntico (todos sus datos son iguales a uno anterior)"
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Asoc. Tercera Edad Guardia Roldán",
+        "reparaciones": [
+          "provincia 'Desconocida' no válida o incoherente -> Santa Cruz de Tenerife (deducida de la isla y del código de municipio)"
+        ]
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "Asociacion Canaria Cooperacion Solidaridad Internacional",
+        "motivo": "registro duplicado: misma entidad (nombre, localidad y ámbito) que otro registro anterior de la fuente"
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Asociacion Social Y Formativa Pitagoras",
+        "reparaciones": []
+      }
+    ],
+    "error": null,
+    "fecha": "20/12/2026 18:46",
+    "en_bd": 9,
+    "tablas": {
+      "provincia": [
+        {
+          "codigo": 1,
+          "nombre": "Las Palmas"
+        },
+        {
+          "codigo": 2,
+          "nombre": "Santa Cruz de Tenerife"
+        }
+      ],
+      "localidad": [
+        {
+          "codigo": 1,
+          "nombre": "Arrecife",
+          "provincia_codigo": 1
+        },
+        {
+          "codigo": 2,
+          "nombre": "La Oliva",
+          "provincia_codigo": 1
+        },
+        {
+          "codigo": 3,
+          "nombre": "Las Palmas de Gran Canaria",
+          "provincia_codigo": 1
+        },
+        {
+          "codigo": 4,
+          "nombre": "Puerto de la Cruz",
+          "provincia_codigo": 2
+        },
+        {
+          "codigo": 5,
+          "nombre": "San Andres y Sauces",
+          "provincia_codigo": 2
+        },
+        {
+          "codigo": 6,
+          "nombre": "Santa Cruz de Tenerife",
+          "provincia_codigo": 2
+        },
+        {
+          "codigo": 7,
+          "nombre": "Valsequillo de Gran Canaria",
+          "provincia_codigo": 1
+        }
+      ],
+      "entidad": [
+        {
+          "cod_entidad": 1,
+          "nombre": "Ciudad De San Juan De Dios",
+          "ambito": "DISCAPACIDAD",
+          "direccion": "Ctra Carretera Ciudad San Juan De Dios, 1",
+          "codigo_postal": "35001",
+          "longitud": -15.41343,
+          "latitud": 28.09973,
+          "descripcion": "",
+          "contacto": "(34)928339080",
+          "url": "www.sjdlaspalmas.es",
+          "localidad_codigo": 3
+        },
+        {
+          "cod_entidad": 2,
+          "nombre": "Asoc Innova Project Social",
+          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "direccion": "Avda Archipiélago Canario, 19, 3 A",
+          "codigo_postal": "38400",
+          "longitud": -16.5582176,
+          "latitud": 28.3987051,
+          "descripcion": "",
+          "contacto": "(34)677257727",
+          "url": "www.innovaprojectsocial.es",
+          "localidad_codigo": 4
+        },
+        {
+          "cod_entidad": 3,
+          "nombre": "Asociacion Mesumaria",
+          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "direccion": "Urb Los Almendros, 64",
+          "codigo_postal": "35217",
+          "longitud": -15.4791141,
+          "latitud": 27.9959456,
+          "descripcion": "",
+          "contacto": "(34)928686922",
+          "url": "https://www.mesumaria.org/",
+          "localidad_codigo": 7
+        },
+        {
+          "cod_entidad": 4,
+          "nombre": "Asoc Sociocultural Raiz Del Pueblo",
+          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "direccion": "Calle Francisco Fuentes, 11, 11",
+          "codigo_postal": "35640",
+          "longitud": -13.9257284,
+          "latitud": 28.6111026,
+          "descripcion": "",
+          "contacto": "(34)928868015",
+          "url": "www. raizdelpueblo.org",
+          "localidad_codigo": 2
+        },
+        {
+          "cod_entidad": 5,
+          "nombre": "Asociacion Canaria Cooperacion Solidaridad Internacional",
+          "ambito": "INCLUSION_SOCIAL",
+          "direccion": "Calle Juan Rumeu García, 28, Baj",
+          "codigo_postal": "38008",
+          "longitud": -16.2765966,
+          "latitud": 28.4663195,
+          "descripcion": "",
+          "contacto": "(34)639086426",
+          "url": "",
+          "localidad_codigo": 6
+        },
+        {
+          "cod_entidad": 6,
+          "nombre": "Asociación De Celiacos Y Sensibles Al Gluten De Canarias Asoceca",
+          "ambito": "INFANCIA_Y_JUVENTUD",
+          "direccion": "Calle Pino Apolinario, 82",
+          "codigo_postal": "35014",
+          "longitud": -15.4370123,
+          "latitud": 28.0972661,
+          "descripcion": "",
+          "contacto": "(34)928230147",
+          "url": "",
+          "localidad_codigo": 3
+        },
+        {
+          "cod_entidad": 7,
+          "nombre": "Lanzarote HelP-Lanzarote Ayuda",
+          "ambito": "VOLUNTARIADO_Y_PARTICIPACION_COMUNITARIA",
+          "direccion": "Calle Méjico, 5, 1 F",
+          "codigo_postal": "35500",
+          "longitud": -13.54769,
+          "latitud": 28.96302,
+          "descripcion": "",
+          "contacto": "(34)928802313",
+          "url": "",
+          "localidad_codigo": 1
+        },
+        {
+          "cod_entidad": 8,
+          "nombre": "Asoc. Tercera Edad Guardia Roldán",
+          "ambito": "MAYORES",
+          "direccion": "Calle Bermúdez, 21",
+          "codigo_postal": "38729",
+          "longitud": -17.7597941,
+          "latitud": 28.7991258,
+          "descripcion": "",
+          "contacto": "(34)922451547",
+          "url": "",
+          "localidad_codigo": 5
+        },
+        {
+          "cod_entidad": 9,
+          "nombre": "Asociacion Social Y Formativa Pitagoras",
+          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "direccion": "Calle Tano, 27",
+          "codigo_postal": "38111",
+          "longitud": -16.3068306,
+          "latitud": 28.426942,
+          "descripcion": "",
+          "contacto": "(34)628747191",
+          "url": "",
+          "localidad_codigo": 6
+        }
+      ]
+    }
+  },
+  "cat": {
+    "fuente": "cat",
+    "comunidad": "Catalunya",
+    "leidos": 12,
+    "mapeados": 10,
+    "procesados": 10,
+    "cargados": 9,
+    "reparados": 6,
+    "descartados": 3,
+    "registros": [
+      {
+        "estado": "anadido",
+        "nombre": "AssociacióEntrepobles",
+        "reparaciones": [
+          "código postal de 4 cifras ('8018') -> '08018' (se había perdido el 0 inicial)"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "AssociacióDonesSolidàriesDonaPas",
+        "reparaciones": [
+          "código postal '25 600' con separadores -> '25600'"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "HAMMADA,Associaciód'amicsdelpobleSahrauí",
+        "reparaciones": []
+      },
+      {
+        "estado": "anadido",
+        "nombre": "FundacióPrivadaFerreruelaSanFeliu",
+        "reparaciones": [
+          "código postal '46001' no válido para Cataluña -> se obtendrá por scraping a partir de la dirección (provincia Lleida por el municipio)",
+          "sin código postal -> 25002 obtenido por scraping a partir de las coordenadas"
+        ]
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "Entidad sin denominación (NIF: G43967157)",
+        "motivo": "sin nombre / denominación vacía"
+      },
+      {
+        "estado": "anadido",
+        "nombre": "AssociacióSOLIDARA,SolidaritatCatalanaperalacooperacióielsdretshumans",
+        "reparaciones": [
+          "localidad 'BARCELONA' venía en mayúsculas -> 'Barcelona'"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "AssociacióLangutaniBlueBirdsFC",
+        "reparaciones": []
+      },
+      {
+        "estado": "anadido",
+        "nombre": "FundaciónProvocandolaPaz",
+        "reparaciones": [
+          "código postal '43-870' con separadores -> '43870'"
+        ]
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "HAMMADA,Associaciód'amicsdelpobleSahrauí",
+        "motivo": "registro duplicado idéntico (todos sus datos son iguales a uno anterior)"
+      },
+      {
+        "estado": "anadido",
+        "nombre": "Codenaf-Catalunya(CooperaciónyDesarrolloconelNortedeÀfrica-Catalunya)",
+        "reparaciones": [
+          "municipio vacío -> 'Palau-saverdera' (deducido del código postal 17495)"
+        ]
+      },
+      {
+        "estado": "anadido",
+        "nombre": "AssociacióElFarServeiSocialProtestant(anteriorElFarServeiSocialEvangèlic)",
+        "reparaciones": []
+      },
+      {
+        "estado": "rechazado",
+        "nombre": "AssociacióLangutaniBlueBirdsFC",
+        "motivo": "registro duplicado: misma entidad (nombre, localidad y ámbito) que otro registro anterior de la fuente"
+      }
+    ],
+    "error": null,
+    "fecha": "20/12/2026 18:46",
+    "en_bd": 9,
+    "tablas": {
+      "provincia": [
+        {
+          "codigo": 1,
+          "nombre": "Barcelona"
+        },
+        {
+          "codigo": 2,
+          "nombre": "Girona"
+        },
+        {
+          "codigo": 3,
+          "nombre": "Lleida"
+        },
+        {
+          "codigo": 4,
+          "nombre": "Tarragona"
+        }
+      ],
+      "localidad": [
+        {
+          "codigo": 1,
+          "nombre": "Amposta",
+          "provincia_codigo": 4
+        },
+        {
+          "codigo": 2,
+          "nombre": "Balaguer",
+          "provincia_codigo": 3
+        },
+        {
+          "codigo": 3,
+          "nombre": "Barcelona",
+          "provincia_codigo": 1
+        },
+        {
+          "codigo": 4,
+          "nombre": "Cambrils",
+          "provincia_codigo": 4
+        },
+        {
+          "codigo": 5,
+          "nombre": "Figueres",
+          "provincia_codigo": 2
+        },
+        {
+          "codigo": 6,
+          "nombre": "Lleida",
+          "provincia_codigo": 3
+        },
+        {
+          "codigo": 7,
+          "nombre": "Palau-saverdera",
+          "provincia_codigo": 2
+        },
+        {
+          "codigo": 8,
+          "nombre": "Santa Coloma de Gramenet",
+          "provincia_codigo": 1
+        }
+      ],
+      "entidad": [
+        {
+          "cod_entidad": 1,
+          "nombre": "AssociacióEntrepobles",
+          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "direccion": "Av Meridiana 30-32, entl 2º B",
+          "codigo_postal": "08018",
+          "longitud": 2.1871566,
+          "latitud": 41.3953496,
+          "descripcion": "AssociacióEstatal",
+          "contacto": "932683366 // 690819413 // info@entrepueblos.org",
+          "url": "http://wwwentrepoblesorg",
+          "localidad_codigo": 3
+        },
+        {
+          "cod_entidad": 2,
+          "nombre": "AssociacióDonesSolidàriesDonaPas",
+          "ambito": "MUJER",
+          "direccion": "Carrer Cadí, 3, 4t 2a",
+          "codigo_postal": "25600",
+          "longitud": 0.812499,
+          "latitud": 41.7917151,
+          "descripcion": "Associació",
+          "contacto": "973450150 // 619954283 // associaciodonapas@gmailcom",
+          "url": "http://donapasbalaguerentitatscat",
+          "localidad_codigo": 2
+        },
+        {
+          "cod_entidad": 3,
+          "nombre": "HAMMADA,Associaciód'amicsdelpobleSahrauí",
+          "ambito": "MIGRACION",
+          "direccion": "Sant Plàcid, 18-20",
+          "codigo_postal": "43850",
+          "longitud": 1.0524,
+          "latitud": 41.0748,
+          "descripcion": "Associació",
+          "contacto": "977369060 // 655520006 // hammada@cambrilsciutatorg",
+          "url": "",
+          "localidad_codigo": 4
+        },
+        {
+          "cod_entidad": 4,
+          "nombre": "FundacióPrivadaFerreruelaSanFeliu",
+          "ambito": "SALUD_Y_ATENCION_SOCIOSANITARIA",
+          "direccion": "Av Dr Fleming, 14",
+          "codigo_postal": "25002",
+          "longitud": 0.62218,
+          "latitud": 41.61674,
+          "descripcion": "Fundació",
+          "contacto": "973245380 // 692174580 // info@fundacioferreruelacom",
+          "url": "",
+          "localidad_codigo": 6
+        },
+        {
+          "cod_entidad": 5,
+          "nombre": "AssociacióSOLIDARA,SolidaritatCatalanaperalacooperacióielsdretshumans",
+          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "direccion": "Via Laietana 48 Apral 2",
+          "codigo_postal": "08003",
+          "longitud": 2.1753514,
+          "latitud": 41.38664,
+          "descripcion": "Associació",
+          "contacto": "934813660 // 645710938 // solidara@intersindical-csC.org",
+          "url": "http://solidaracat",
+          "localidad_codigo": 3
+        },
+        {
+          "cod_entidad": 6,
+          "nombre": "AssociacióLangutaniBlueBirdsFC",
+          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "direccion": "Carrer Besalú, 3",
+          "codigo_postal": "17600",
+          "longitud": 2.9605047,
+          "latitud": 42.2671248,
+          "descripcion": "Associació",
+          "contacto": "34972417097 // 602079936",
+          "url": "",
+          "localidad_codigo": 5
+        },
+        {
+          "cod_entidad": 7,
+          "nombre": "FundaciónProvocandolaPaz",
+          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "direccion": "Avda de la Ràpitanº 49",
+          "codigo_postal": "43870",
+          "longitud": 0.581,
+          "latitud": 40.7131,
+          "descripcion": "FundacióEstatal",
+          "contacto": "977701956 // 639416069 // provocandopaz@gmailcom",
+          "url": "http://wwwprovocandolapazcom",
+          "localidad_codigo": 1
+        },
+        {
+          "cod_entidad": 8,
+          "nombre": "Codenaf-Catalunya(CooperaciónyDesarrolloconelNortedeÀfrica-Catalunya)",
+          "ambito": "MIGRACION",
+          "direccion": "Fontmallola, 3 B",
+          "codigo_postal": "17495",
+          "longitud": 3.1469,
+          "latitud": 42.3078,
+          "descripcion": "Associació",
+          "contacto": "972219916 // 657317340 // codenafgirona@gmailcom",
+          "url": "http://wwwcodenaforg",
+          "localidad_codigo": 7
+        },
+        {
+          "cod_entidad": 9,
+          "nombre": "AssociacióElFarServeiSocialProtestant(anteriorElFarServeiSocialEvangèlic)",
+          "ambito": "INCLUSION_SOCIAL",
+          "direccion": "Carrer Pirineus 2-6",
+          "codigo_postal": "08923",
+          "longitud": 2.2142943,
+          "latitud": 41.4447186,
+          "descripcion": "Associació",
+          "contacto": "933861048 // 625957322 // direccio@elfarsocialcat",
+          "url": "http://wwwserviciosocialelfarorg",
+          "localidad_codigo": 8
+        }
+      ]
+    }
+  }
+}

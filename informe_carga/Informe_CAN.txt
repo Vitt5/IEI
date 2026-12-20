@@ -1,0 +1,33 @@
+INFORME DE CARGA - Canarias (CAN)
+Fecha: 20/12/2026 18:46
+Registros leídos de la fuente: 12
+Entidades en la BD tras la carga (empezando con la BD vacía): 9
+
+i) REGISTROS CORRECTOS INSERTADOS SIN CAMBIOS: 5
+  1. Ciudad De San Juan De Dios
+  2. Asoc Innova Project Social
+  3. Asociacion Mesumaria
+  4. Lanzarote HelP-Lanzarote Ayuda
+  5. Asociacion Social Y Formativa Pitagoras
+
+ii) REGISTROS REPARADOS E INSERTADOS: 4
+  1. Asoc Sociocultural Raiz Del Pueblo
+       - provincia '_U' no válida o incoherente -> Las Palmas (deducida de la isla y del código de municipio)
+       - localidad 'Oliva La' con el artículo detrás -> 'La Oliva'
+       - sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre
+  2. Asociacion Canaria Cooperacion Solidaridad Internacional
+       - sin ámbito en origen -> INCLUSION_SOCIAL asignado por IA a partir del nombre
+  3. Asociación De Celiacos Y Sensibles Al Gluten De Canarias Asoceca
+       - municipio '_U' -> 'Las Palmas de Gran Canaria' (deducido del código de municipio 35001)
+  4. Asoc. Tercera Edad Guardia Roldán
+       - provincia 'Desconocida' no válida o incoherente -> Santa Cruz de Tenerife (deducida de la isla y del código de municipio)
+
+iii) REGISTROS RECHAZADOS: 3
+  1. Entidad sin denominación (NIF: G76783414)
+       Motivo: sin nombre / denominación vacía
+  2. Asociacion Mesumaria
+       Motivo: registro duplicado idéntico (todos sus datos son iguales a uno anterior)
+  3. Asociacion Canaria Cooperacion Solidaridad Internacional
+       Motivo: registro duplicado: misma entidad (nombre, localidad y ámbito) que otro registro anterior de la fuente
+
+Comprobación: 5 correctos + 4 reparados + 3 rechazados = 12 (leídos: 12)

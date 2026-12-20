@@ -19,6 +19,11 @@ PREFIJO_A_PROVINCIA = {
 # Primeros 2 dígitos del CP de la comunidad. Un CP que no empiece así se descarta en main.py
 PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)
 
+# Criterios de búsqueda que esta fuente NO trae nunca. Obtenerlos (scraping o IA) es la
+# transformación normal de la fuente, no la reparación de un error, así que no se informan como
+# reparación (G7). Si falta un dato que la fuente sí suele traer, eso sí se informa.
+CAMPOS_QUE_NO_TRAE = ("coordenadas", "ambito")   # el XML no trae coordenadas ni ámbito
+
 
 def leer_fuente() -> list[dict]:
     """PASO 1: pide al wrapper CAT los datos de la fuente (ya en JSON, una <entitat> por objeto)."""
@@ -75,6 +80,56 @@ def _referencia_municipios() -> tuple[dict[str, str], dict[str, set[str]]]:
     return provincias, prefijos
 
 
+@lru_cache(maxsize=1)
+def _nombres_y_cps() -> tuple[dict[str, str], dict[str, str]]:
+    """Del mismo fichero completo saca otras dos tablas:
+      - clave del municipio -> forma en que más se escribe ('barcelona' -> 'Barcelona'), para que
+        'BARCELONA' y 'Barcelona' no acaben como dos localidades distintas en la BD (G10);
+      - CP -> municipio, solo para los CP que en el fichero son de UN único municipio
+        ('17495' -> 'Palau-saverdera'). Sirve para reparar un registro que llega sin municipio."""
+    nombres: dict[str, Counter] = {}
+    por_cp: dict[str, set[str]] = {}
+    try:
+        for entitat in ET.parse(FICHERO_MUNICIPIOS).getroot():
+            municipi = (entitat.findtext("municipi") or "").strip()
+            cp = (entitat.findtext("codi_postal") or "").strip()
+            if municipi:
+                nombres.setdefault(_clave(municipi), Counter())[municipi] += 1
+                if re.fullmatch(r"\d{5}", cp):
+                    por_cp.setdefault(cp, set()).add(municipi)
+    except (OSError, ET.ParseError):
+        return {}, {}
+    canonicos = {k: c.most_common(1)[0][0] for k, c in nombres.items()}
+    cp_unico = {cp: canonicos[_clave(next(iter(m)))] for cp, m in por_cp.items()
+                if len({_clave(x) for x in m}) == 1}
+    return canonicos, cp_unico
+
+
+def municipi_canonico(municipi: str) -> str:
+    """'BARCELONA' -> 'Barcelona' (la forma habitual del fichero completo). Si el municipio no está
+    en el fichero y viene todo en mayúsculas, se pone en mayúscula solo la primera letra de cada palabra."""
+    canonico = _nombres_y_cps()[0].get(_clave(municipi))
+    if canonico:
+        return canonico
+    return municipi.title() if municipi.isupper() else municipi
+
+
+def municipi_del_registro(registro: dict) -> tuple[str, str | None]:
+    """Devuelve (municipio, reparación o None). Si el registro no trae municipio pero su CP es de un
+    único municipio en el fichero completo, se toma ese (Codenaf: sin municipio, CP 17495 ->
+    Palau-saverdera). Si el CP es de varios municipios o no se conoce, se devuelve ''."""
+    municipi = (registro.get("municipi") or "").strip()
+    if municipi:
+        return municipi, None
+    cp = re.sub(r"[\s\-.]", "", registro.get("codi_postal") or "")
+    if re.fullmatch(r"\d{4}", cp):
+        cp = "0" + cp
+    deducido = _nombres_y_cps()[1].get(cp)
+    if deducido:
+        return deducido, f"municipio vacío -> '{nombre_municipio(deducido)}' (deducido del código postal {cp})"
+    return "", None
+
+
 def tabla_municipios() -> dict[str, str]:
     """Municipio -> provincia. Así la provincia sale del MUNICIPIO y no del CP del registro,
     que puede venir mal (CAT6: Quepo traía CP 17012 de Girona con municipio Barcelona)."""
@@ -98,8 +153,14 @@ def motivo_descarte_completado(registro: dict) -> str | None:
 
 
 def normalizar_cp(cp: str, reparaciones: list[str]) -> str:
-    """CP de 4 cifras -> se le añade el 0 inicial (CAT4: '8006' -> '08006')."""
+    """Arregla el CP que trae la fuente:
+      - quita espacios, guiones y puntos en medio ('25 600' -> '25600', '43-870' -> '43870');
+      - CP de 4 cifras -> se le añade el 0 inicial (CAT4: '8006' -> '08006')."""
     cp = cp.strip()
+    sin_separadores = re.sub(r"[\s\-.]", "", cp)
+    if sin_separadores != cp and re.fullmatch(r"\d{4,5}", sin_separadores):
+        reparaciones.append(f"código postal '{cp}' con separadores -> '{sin_separadores}'")
+        cp = sin_separadores
     if re.fullmatch(r"\d{4}", cp):
         reparaciones.append(f"código postal de 4 cifras ('{cp}') -> '0{cp}' (se había perdido el 0 inicial)")
         return "0" + cp
@@ -111,7 +172,7 @@ def provincia_y_cp(registro: dict, reparaciones: list[str]) -> tuple[str | None,
     lo obtenga por scraping a partir de la dirección (CAT5 ADESOX 99033, CAT6 Quepo 17012)."""
     cp = normalizar_cp(registro.get("codi_postal") or "", reparaciones)
     prov_cp = PREFIJO_A_PROVINCIA.get(cp[:2]) if re.fullmatch(r"\d{5}", cp) else None
-    prov_mun = tabla_municipios().get(_clave(registro.get("municipi") or ""))
+    prov_mun = tabla_municipios().get(_clave(municipi_del_registro(registro)[0]))
 
     if prov_mun is None:          # municipio desconocido: solo queda el CP
         return prov_cp, cp
@@ -130,8 +191,8 @@ def motivo_descarte_mapeo(registro: dict) -> str | None:
     """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido."""
     if not (registro.get("nom_de_l_entitat") or "").strip():
         return "sin nombre / denominación vacía"
-    if not (registro.get("municipi") or "").strip():
-        return "sin localidad / municipio"
+    if not municipi_del_registro(registro)[0]:
+        return "sin localidad / municipio (y su código postal no permite deducirlo)"
     provincia, _ = provincia_y_cp(registro, [])
     if provincia is None:
         cp = (registro.get("codi_postal") or "").strip()
@@ -147,17 +208,23 @@ def mapear(registro: dict) -> dict | None:
         return None
 
     nombre = registro["nom_de_l_entitat"].strip()
-    municipi = registro["municipi"].strip()
-    localidad = nombre_municipio(municipi)
+    reparaciones = []
+    municipi, reparacion = municipi_del_registro(registro)   # sin municipio -> por el CP
+    if reparacion:
+        reparaciones.append(reparacion)
+    # Forma habitual del municipio ('BARCELONA' -> 'Barcelona') y después espacios y artículo
+    localidad = nombre_municipio(municipi_canonico(municipi))
     adreca = (registro.get("adre_a") or "").strip()
     direccion = limpiar_direccion(adreca)
-    reparaciones = []
     provincia, codigo_postal = provincia_y_cp(registro, reparaciones)
 
-    if localidad != municipi:
-        reparaciones.append(f"localidad '{municipi}' venía sin espacios -> '{localidad}'")
-    if direccion != adreca:
-        reparaciones.append(f"direccion '{adreca}' venía con las palabras juntas -> '{direccion}'")
+    # Separar palabras y poner el artículo delante ("SantaColomadeGramenet", "Masnou(El)") es la
+    # transformación normal del XML, que viene siempre sin espacios: no se informa como reparación
+    # (G7). La dirección tampoco, porque no es criterio de búsqueda (R4). Sí se informa un nombre
+    # de municipio mal escrito, como 'BARCELONA' en mayúsculas, que crearía otra localidad (G10).
+    if not reparacion and municipi_canonico(municipi) != municipi:
+        motivo = "en mayúsculas" if municipi.isupper() else "escrita de otra forma"
+        reparaciones.append(f"localidad '{municipi}' venía {motivo} -> '{localidad}'")
 
     return {
         "nombre": nombre,

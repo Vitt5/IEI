@@ -30,7 +30,7 @@ class _ErrorFatal(Exception):
     pass
 
 
-def asignar_ambitos(registros: list[dict]) -> list[dict]:
+def asignar_ambitos(registros: list[dict], informar: bool = True) -> list[dict]:
     """Rellena "ambito" en los registros que lo tienen a None. Devuelve la misma lista.
 
     Lo que espera main:
@@ -65,7 +65,8 @@ def asignar_ambitos(registros: list[dict]) -> list[dict]:
         ambito = cache[r["nombre"]]
         if ambito:
             r["ambito"] = ambito
-            r["reparaciones"].append(f"sin ámbito en origen -> {ambito} asignado por IA a partir del nombre")
+            if informar:   # False en fuentes que nunca traen ámbito (Cataluña): no es reparación
+                r["reparaciones"].append(f"sin ámbito en origen -> {ambito} asignado por IA a partir del nombre")
     return registros
 
 

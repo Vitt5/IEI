@@ -1,0 +1,35 @@
+DATOS DE LA BD TRAS CARGAR Catalunya (CAT)
+Fecha: 20/12/2026 18:46
+
+TABLA PROVINCIA (4 filas)
+codigo | nombre   
+-------+----------
+1      | Barcelona
+2      | Girona   
+3      | Lleida   
+4      | Tarragona
+
+TABLA LOCALIDAD (8 filas)
+codigo | nombre                   | provincia_codigo
+-------+--------------------------+-----------------
+1      | Amposta                  | 4               
+2      | Balaguer                 | 3               
+3      | Barcelona                | 1               
+4      | Cambrils                 | 4               
+5      | Figueres                 | 2               
+6      | Lleida                   | 3               
+7      | Palau-saverdera          | 2               
+8      | Santa Coloma de Gramenet | 1               
+
+TABLA ENTIDAD (9 filas)
+cod_entidad | nombre                                                                    | ambito                           | direccion                     | codigo_postal | longitud  | latitud    | descripcion       | contacto                                                 | url                               | localidad_codigo
+------------+---------------------------------------------------------------------------+----------------------------------+-------------------------------+---------------+-----------+------------+-------------------+----------------------------------------------------------+-----------------------------------+-----------------
+1           | AssociacióEntrepobles                                                     | CULTURA_Y_DESARROLLO_COMUNITARIO | Av Meridiana 30-32, entl 2º B | 08018         | 2.1871566 | 41.3953496 | AssociacióEstatal | 932683366 // 690819413 // info@entrepueblos.org          | http://wwwentrepoblesorg          | 3               
+2           | AssociacióDonesSolidàriesDonaPas                                          | MUJER                            | Carrer Cadí, 3, 4t 2a         | 25600         | 0.812499  | 41.7917151 | Associació        | 973450150 // 619954283 // associaciodonapas@gmailcom     | http://donapasbalaguerentitatscat | 2               
+3           | HAMMADA,Associaciód'amicsdelpobleSahrauí                                  | MIGRACION                        | Sant Plàcid, 18-20            | 43850         | 1.0524    | 41.0748    | Associació        | 977369060 // 655520006 // hammada@cambrilsciutatorg      |                                   | 4               
+4           | FundacióPrivadaFerreruelaSanFeliu                                         | SALUD_Y_ATENCION_SOCIOSANITARIA  | Av Dr Fleming, 14             | 25002         | 0.62218   | 41.61674   | Fundació          | 973245380 // 692174580 // info@fundacioferreruelacom     |                                   | 6               
+5           | AssociacióSOLIDARA,SolidaritatCatalanaperalacooperacióielsdretshumans     | CULTURA_Y_DESARROLLO_COMUNITARIO | Via Laietana 48 Apral 2       | 08003         | 2.1753514 | 41.38664   | Associació        | 934813660 // 645710938 // solidara@intersindical-csC.org | http://solidaracat                | 3               
+6           | AssociacióLangutaniBlueBirdsFC                                            | CULTURA_Y_DESARROLLO_COMUNITARIO | Carrer Besalú, 3              | 17600         | 2.9605047 | 42.2671248 | Associació        | 34972417097 // 602079936                                 |                                   | 5               
+7           | FundaciónProvocandolaPaz                                                  | CULTURA_Y_DESARROLLO_COMUNITARIO | Avda de la Ràpitanº 49        | 43870         | 0.581     | 40.7131    | FundacióEstatal   | 977701956 // 639416069 // provocandopaz@gmailcom         | http://wwwprovocandolapazcom      | 1               
+8           | Codenaf-Catalunya(CooperaciónyDesarrolloconelNortedeÀfrica-Catalunya)     | MIGRACION                        | Fontmallola, 3 B              | 17495         | 3.1469    | 42.3078    | Associació        | 972219916 // 657317340 // codenafgirona@gmailcom         | http://wwwcodenaforg              | 7               
+9           | AssociacióElFarServeiSocialProtestant(anteriorElFarServeiSocialEvangèlic) | INCLUSION_SOCIAL                 | Carrer Pirineus 2-6           | 08923         | 2.2142943 | 41.4447186 | Associació        | 933861048 // 625957322 // direccio@elfarsocialcat        | http://wwwserviciosocialelfarorg  | 8               

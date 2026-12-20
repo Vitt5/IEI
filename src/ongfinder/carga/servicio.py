@@ -134,9 +134,15 @@ def separar_misma_entidad(registros: list[dict]) -> tuple[list[dict], list[dict]
     return unicos, duplicados
 
 
-def completar_e_informar(registros: list[dict]) -> list[dict]:
-    """Llama al bot y anota en "reparaciones" los valores que faltaban y ha conseguido rellenar."""
-    faltaba = [(r["latitud"] is None, not r["codigo_postal"]) for r in registros]
+def completar_e_informar(registros: list[dict], extractor=None) -> list[dict]:
+    """Llama al bot y anota en "reparaciones" los valores que faltaban y ha conseguido rellenar.
+
+    Los campos que la fuente NUNCA trae (extractor.CAMPOS_QUE_NO_TRAE, p. ej. el CP en la CV o
+    las coordenadas en Canarias y Cataluña) no son un error del registro: obtenerlos por scraping
+    es la transformación normal de esa fuente y no se informa como reparación (G7)."""
+    normales = set(getattr(extractor, "CAMPOS_QUE_NO_TRAE", ()))
+    faltaba = [(r["latitud"] is None and "coordenadas" not in normales,
+                not r["codigo_postal"] and "codigo_postal" not in normales) for r in registros]
     registros = completar(registros)
     for r, (sin_coords, sin_cp) in zip(registros, faltaba):
         if sin_coords and r["latitud"] is not None:
@@ -207,7 +213,10 @@ def procesar_fuente(nombre: str) -> dict:
         globales = globales[:LIMITE_PRUEBAS]
 
     # 3. La IA pone el ámbito a los que no lo traen (Cataluña); sin ámbito no entran
-    globales = asignar_ambitos(globales)
+    # En Cataluña el ámbito no viene nunca (lo pone siempre la IA): no se informa como reparación.
+    # En Canarias solo falta en 'Varios' sin subárea, y ahí sí es una reparación
+    globales = asignar_ambitos(globales,
+                               informar="ambito" not in getattr(extractor, "CAMPOS_QUE_NO_TRAE", ()))
     con_ambito, sin_ambito = separar_por_ambito(globales)
     rechazar(sin_ambito)
 
@@ -216,7 +225,7 @@ def procesar_fuente(nombre: str) -> dict:
     rechazar(misma_entidad)
 
     # 4. Bot: coordenadas y CP que falten
-    con_ambito = completar_e_informar(con_ambito)
+    con_ambito = completar_e_informar(con_ambito, extractor)
     guardar_json(con_ambito, f"{nombre}.json")
 
     # 5. Filtro final (CP válido y de la provincia correcta)

@@ -1,0 +1,33 @@
+INFORME DE CARGA - Comunitat Valenciana (CV)
+Fecha: 20/12/2026 18:45
+Registros leídos de la fuente: 12
+Entidades en la BD tras la carga (empezando con la BD vacía): 9
+
+i) REGISTROS CORRECTOS INSERTADOS SIN CAMBIOS: 4
+  1. CENTRO OCUPACIONAL LA COSTERA CANAL
+  2. RESIDENCIA P.M.D. SOLIMAR MASSANASSA
+  3. CENTRE DE DIA AFDEM
+  4. CENTRO OCUPACIONAL "BELCAIRE"
+
+ii) REGISTROS REPARADOS E INSERTADOS: 5
+  1. CENTRO CASAVERDE ELCHE
+       - municipio vacío -> 'Elx/Elche' (deducido del código INE 03065)
+  2. RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES NTRA. SRA. DE LA ESTRELLA
+       - provincia vacía -> València/Valencia (deducida del código INE 46244)
+  3. CDIAT DE PENYAGOLOSA
+       - coordenadas UTM (0, 0) fuera de la Comunitat Valenciana (lat 0.00, lon -7.49): se descartan y se obtendrán a partir de la dirección
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 40.214472, lon -0.171549)
+  4. CENTRO ATENCION DIURNA PARA PERSONAS CON DISCAPACIDAD EN SITUACION DE DEPENDENCIA "GREGORIO ORTIZ
+       - provincia 'Castelló/Castellón' incoherente con el código INE 03902 -> Alacant/Alicante
+  5. CENTRO DE REHABILITACIÓN E INTEGRACIÓN SOCIAL PARA ENFERMOS MENTALES CRÓNICOS GRAN VÍA
+       - municipio 'Castellón de la Plana' escrito de otra forma -> 'Castelló de la Plana' (nombre del código INE 12040)
+
+iii) REGISTROS RECHAZADOS: 3
+  1. Entidad sin nombre
+       Motivo: sin nombre / denominación vacía
+  2. RESIDENCIA P.M.D. SOLIMAR MASSANASSA
+       Motivo: registro duplicado idéntico (todos sus datos son iguales a uno anterior)
+  3. CENTRE DE DIA AFDEM
+       Motivo: registro duplicado: misma entidad (nombre, localidad y ámbito) que otro registro anterior de la fuente
+
+Comprobación: 4 correctos + 5 reparados + 3 rechazados = 12 (leídos: 12)

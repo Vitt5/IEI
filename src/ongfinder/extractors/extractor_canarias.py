@@ -1,10 +1,12 @@
 """Extractor Canarias (fuente JSON, recibida a través del wrapper CAN)."""
-from collections import Counter
+import json
+from collections import Counter, defaultdict
+from functools import lru_cache
 
 import requests
 
 from ongfinder import config
-from ongfinder.extractors.comun import articulo_delante
+from ongfinder.extractors.comun import DATA, articulo_delante
 
 # Primeros 2 dígitos del CP de la comunidad (Las Palmas, Santa Cruz de Tenerife). Un CP que no
 # empiece así es de otra comunidad y el registro se descarta en main.py
@@ -14,6 +16,11 @@ PREFIJO_A_PROVINCIA = {
 }
 PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)
 PROVINCIAS_CANARIAS = set(PREFIJO_A_PROVINCIA.values())
+
+# Criterios de búsqueda que esta fuente NO trae nunca. Obtenerlos (scraping o IA) es la
+# transformación normal de la fuente, no la reparación de un error, así que no se informan como
+# reparación (G7). Si falta un dato que la fuente sí suele traer, eso sí se informa.
+CAMPOS_QUE_NO_TRAE = ("codigo_postal", "coordenadas")   # el JSON no trae ni CP ni coordenadas
 
 # Isla -> provincia (sirve para reparar la provincia cuando falta o viene mal)
 ISLA_A_PROVINCIA = {
@@ -35,11 +42,6 @@ def leer_fuente() -> list[dict]:
     respuesta.raise_for_status()  # 503 del wrapper (JSON no encontrado/ilegible) -> excepción
     return respuesta.json()
 
-
-# Campos que usa mapear() y pueden venir como "_U" (vacío). Se usan para informar de la reparación
-CAMPOS_CON_U = ["direccion_tipo_via", "direccion_nombre_via", "direccion_numero",
-                "direccion_complemento", "telefono_1", "pagina_web",
-                "direccion_municipio_nombre", "direccion_provincia_nombre"]
 
 # Mapeo de area_nombre al enum oficial de ámbitos
 AREA_A_AMBITO = {
@@ -135,12 +137,51 @@ def getProvincia(registro: dict) -> tuple[str | None, list[str]]:
     return provincia, reparaciones
 
 
+# JSON completo de Canarias (el de la Entrega 1). NO se carga en la BD: solo se usa como tabla de
+# consulta código de municipio -> nombre, igual que el XML completo en Cataluña.
+FICHERO_REFERENCIA = DATA / "datosCompletos" / "datos-abiertos-csv-segundo-trimestre26.json"
+
+
+@lru_cache(maxsize=1)
+def municipio_por_id() -> dict[str, str]:
+    """Código de municipio -> nombre, el que más se repite en el JSON completo.
+    Ej.: '35001' -> 'Palmas de Gran Canaria (Las)'."""
+    votos: dict[str, Counter] = defaultdict(Counter)
+    try:
+        with open(FICHERO_REFERENCIA, encoding="utf-8") as f:
+            for r in json.load(f):
+                mun_id = limpiar(r.get("direccion_municipio_id"))
+                nombre = limpiar(r.get("direccion_municipio_nombre"))
+                if mun_id and nombre:
+                    votos[mun_id][nombre] += 1
+    except (OSError, ValueError):
+        return {}   # sin fichero de referencia solo vale el nombre que traiga el registro
+    return {mun_id: c.most_common(1)[0][0] for mun_id, c in votos.items()}
+
+
+def nombre_municipio(registro: dict) -> tuple[str, str | None]:
+    """Devuelve (nombre del municipio, reparación o None).
+
+    Si el nombre viene vacío o como '_U', se saca del código de municipio
+    (Asociación de Celíacos: '_U' con código 35001 -> Las Palmas de Gran Canaria)."""
+    nombre = limpiar(registro.get("direccion_municipio_nombre"))
+    if nombre:
+        return nombre, None
+    mun_id = limpiar(registro.get("direccion_municipio_id"))
+    deducido = municipio_por_id().get(mun_id)
+    if deducido:
+        original = str(registro.get("direccion_municipio_nombre") or "").strip()
+        return deducido, (f"municipio '{original or '(vacío)'}' -> '{articulo_delante(deducido)}' "
+                          f"(deducido del código de municipio {mun_id})")
+    return "", None
+
+
 def motivo_descarte_mapeo(registro: dict) -> str | None:
     """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido."""
     if not limpiar(registro.get("denominacion")):
         return "sin nombre / denominación vacía"
-    if not limpiar(registro.get("direccion_municipio_nombre")):
-        return "sin localidad / municipio"
+    if not nombre_municipio(registro)[0]:
+        return "sin localidad / municipio (ni nombre ni código de municipio conocido)"
     prov_campo = limpiar(registro.get("direccion_provincia_nombre"))
     prov_id = limpiar(registro.get("direccion_provincia_id"))
     if prov_campo and prov_id not in PREFIJO_A_PROVINCIA and prov_campo not in PROVINCIAS_CANARIAS:
@@ -156,13 +197,20 @@ def mapear(registro: dict) -> dict | None:
         return None
 
     nombre = limpiar(registro.get("denominacion"))
-    localidad = articulo_delante(limpiar(registro.get("direccion_municipio_nombre")))
     provincia, reparaciones = getProvincia(registro)
 
-    # Campos usados que venían como "_U" y limpiar() ha dejado en blanco
-    vacios = [c for c in CAMPOS_CON_U if str(registro.get(c) or "").strip() == "_U"]
-    if vacios:
-        reparaciones.append(f"valor '_U' convertido a vacío en: {', '.join(vacios)}")
+    # Localidad: si el nombre falta ('_U') se saca del código de municipio
+    nombre_mun, reparacion = nombre_municipio(registro)
+    if reparacion:
+        reparaciones.append(reparacion)
+    # Artículo delante. 'Palmas de Gran Canaria (Las)' es el formato normal de la fuente y no se
+    # informa (G7); 'Oliva La' (sin paréntesis) sí, porque es un nombre mal formado
+    localidad = articulo_delante(nombre_mun)
+    if localidad != nombre_mun and "(" not in nombre_mun:
+        reparaciones.append(f"localidad '{nombre_mun}' con el artículo detrás -> '{localidad}'")
+
+    # Los '_U' de dirección, teléfono o web se dejan vacíos sin informarlo: no son criterios de
+    # búsqueda (R4). Los de provincia y municipio ya se informan arriba, con el valor que los repara
 
     return {
         "nombre": nombre,

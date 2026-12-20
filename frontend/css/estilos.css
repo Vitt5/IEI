@@ -173,6 +173,44 @@ select:focus {
   width: 8rem;
 }
 
+/* Lista de sugerencias bajo Localidad y Provincia (autocompletado) */
+.con-sugerencias {
+  position: relative;
+}
+
+.con-sugerencias input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sugerencias {
+  position: absolute;
+  z-index: 1000;            /* por encima del mapa de Leaflet */
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 2px 0 0;
+  padding: 0.2rem 0;
+  list-style: none;
+  background: #fff;
+  border: 1px solid var(--linea);
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(34, 39, 43, 0.12);
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.sugerencias li {
+  padding: 0.3rem 0.5rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.sugerencias li:hover,
+.sugerencias li.activa {
+  background: var(--fondo);
+}
+
 .formulario .botones {
   grid-column: 2;
   margin-top: 0.5rem;

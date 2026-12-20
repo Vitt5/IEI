@@ -19,13 +19,19 @@
     <div class="busqueda">
       <form id="formulario" class="formulario" novalidate>
         <label for="localidad">Localidad:</label>
-        <input id="localidad" name="localidad" type="text" autocomplete="off">
+        <div class="con-sugerencias">
+          <input id="localidad" name="localidad" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugerencias-localidad">
+          <ul id="sugerencias-localidad" class="sugerencias" role="listbox" hidden></ul>
+        </div>
 
         <label for="codigo_postal">Cód. Postal:</label>
         <input id="codigo_postal" name="codigo_postal" type="text" inputmode="numeric" maxlength="5" autocomplete="off" class="corto">
 
         <label for="provincia">Provincia:</label>
-        <input id="provincia" name="provincia" type="text" autocomplete="off">
+        <div class="con-sugerencias">
+          <input id="provincia" name="provincia" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sugerencias-provincia">
+          <ul id="sugerencias-provincia" class="sugerencias" role="listbox" hidden></ul>
+        </div>
 
         <label for="ambito">Tipo:</label>
         <select id="ambito" name="ambito">
