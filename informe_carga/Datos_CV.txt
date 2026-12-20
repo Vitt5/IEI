@@ -1,0 +1,34 @@
+DATOS DE LA BD TRAS CARGAR Comunitat Valenciana (CV)
+Fecha: 20/12/2026 18:45
+
+TABLA PROVINCIA (3 filas)
+codigo | nombre            
+-------+-------------------
+1      | Alacant/Alicante  
+2      | Castelló/Castellón
+3      | València/Valencia 
+
+TABLA LOCALIDAD (8 filas)
+codigo | nombre                | provincia_codigo
+-------+-----------------------+-----------------
+1      | Atzeneta del Maestrat | 2               
+2      | Castelló de la Plana  | 2               
+3      | Elx/Elche             | 1               
+4      | Massanassa            | 3               
+5      | Pilar de la Horadada  | 1               
+6      | Torrent               | 3               
+7      | Xàtiva                | 3               
+8      | la Vall d'Uixó        | 2               
+
+TABLA ENTIDAD (9 filas)
+cod_entidad | nombre                                                                                            | ambito       | direccion                                                             | codigo_postal | longitud             | latitud            | descripcion                    | contacto                                              | url | localidad_codigo
+------------+---------------------------------------------------------------------------------------------------+--------------+-----------------------------------------------------------------------+---------------+----------------------+--------------------+--------------------------------+-------------------------------------------------------+-----+-----------------
+1           | CENTRO OCUPACIONAL LA COSTERA CANAL                                                               | DISCAPACIDAD | calle VALERIO CATULO, 1                                               | 46800         | -0.5282891369563366  | 38.9836558892631   | PERSONAS CON DISCAPACIDAD      | 962283801 // CENTROCOSTERA_ADMINISTRACION@HOTMAIL.COM |     | 7               
+2           | CENTRO CASAVERDE ELCHE                                                                            | MAYORES      | DE LA LIBERTAD, esq. C/MARIANO BENLLIURE, esq. C/VICENTE ALONSO PEREZ | 03201         | -0.6977607483292694  | 38.267416855752785 | PERSONAS MAYORES               | 625509689                                             |     | 3               
+3           | RESIDENCIA P.M.D. SOLIMAR MASSANASSA                                                              | MAYORES      | SAN JUAN, 22                                                          | 46470         | -0.39722319969830855 | 39.41425304452276  | PERSONAS MAYORES               | 961255295 // massanassa@solimar.es                    |     | 4               
+4           | RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES NTRA. SRA. DE LA ESTRELLA                           | MAYORES      | ALCALA GALIANO, 2                                                     | 46901         | -0.48844087978392403 | 39.40908824957195  | PERSONAS MAYORES               | 961556212 // INFO@RESIDENCIALAESTRELLA.COM            |     | 6               
+5           | CDIAT DE PENYAGOLOSA                                                                              | DISCAPACIDAD | Avenida Sant Isidre Nº 55                                             | 12132         | -0.1715488           | 40.2144722         | PERSONAS CON DISCAPACIDAD      | 964370018 // notificaciones@penyagolosanord.es        |     | 1               
+6           | CENTRO ATENCION DIURNA PARA PERSONAS CON DISCAPACIDAD EN SITUACION DE DEPENDENCIA "GREGORIO ORTIZ | DISCAPACIDAD | C/ CAÑADA DE PRAEZ, S/S                                               | 03191         | -0.8114562906276014  | 37.87638994669371  | PERSONAS CON DISCAPACIDAD      | 965352225 // direccioncda@pilardelahoradada.org       |     | 5               
+7           | CENTRE DE DIA AFDEM                                                                               | SALUD_MENTAL | C/OBISPO SALINAS, 12-BAJO                                             | 12003         | -0.03194874061715913 | 39.9840144509882   | PERSONAS CON ENFERMEDAD MENTAL | 964232245 // AFDEM.CS@HOTMAIL.COM                     |     | 2               
+8           | CENTRO DE REHABILITACIÓN E INTEGRACIÓN SOCIAL PARA ENFERMOS MENTALES CRÓNICOS GRAN VÍA            | SALUD_MENTAL | AVDA TARREGA MONTEBLANCO, 43                                          | 12006         | -0.05276071062305572 | 39.9792944626172   | PERSONAS CON ENFERMEDAD MENTAL | 964219101                                             |     | 2               
+9           | CENTRO OCUPACIONAL "BELCAIRE"                                                                     | DISCAPACIDAD | PDA. DE LA COVA, S/N                                                  | 12600         | -0.23377923762167094 | 39.81252480413224  | PERSONAS CON DISCAPACIDAD      | 964696060 // IVAS_BELCAIRE@GVA.ES                     |     | 8               

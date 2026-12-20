@@ -31,14 +31,19 @@ def guardar_json(datos, nombre_fichero: str) -> None:
 import re as _re
 
 _ARTICULO_FINAL = _re.compile(r"\s*\((L'|El|La|Els|Les|Los|Las)\)\s*$", _re.IGNORECASE)
+# Artículo suelto al final, sin paréntesis: "Oliva La" (así viene La Oliva en el JSON de Canarias).
+# Solo con la primera letra en mayúscula, para no tocar palabras normales que acaben en "la".
+_ARTICULO_SUELTO = _re.compile(r"^(.+?)\s+(El|La|Los|Las)$")
 
 
 def articulo_delante(nombre: str) -> str:
     """Pasa el artículo del final al principio: 'Laguna (La)' -> 'La Laguna',
-    "Hospitalet de Llobregat(L')" -> "L'Hospitalet de Llobregat". Si no hay artículo, no cambia nada."""
+    "Hospitalet de Llobregat(L')" -> "L'Hospitalet de Llobregat", 'Oliva La' -> 'La Oliva'.
+    Si no hay artículo, no cambia nada."""
     m = _ARTICULO_FINAL.search(nombre)
     if not m:
-        return nombre
+        suelto = _ARTICULO_SUELTO.match(nombre)
+        return f"{suelto.group(2)} {suelto.group(1)}" if suelto else nombre
     articulo = m.group(1)
     articulo = articulo[0].upper() + articulo[1:].lower()
     base = nombre[:m.start()].strip()

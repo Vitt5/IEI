@@ -1,10 +1,14 @@
 """Extractor Comunitat Valenciana (fuente CSV, recibida en JSON a través del wrapper CV)."""
+import csv
 import re
+from collections import Counter, defaultdict
+from functools import lru_cache
 
 import requests
 from pyproj import Transformer
 
 from ongfinder import config
+from ongfinder.extractors.comun import DATA
 ##Mappeo del enum del dataset original a los ambitos del esquema global
 SECTOR_A_AMBITO = {
     "PERSONAS MAYORES": "MAYORES",
@@ -23,6 +27,11 @@ PREFIJO_A_PROVINCIA = {
     "46": "València/Valencia",
 }
 PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)  
+
+# Criterios de búsqueda que esta fuente NO trae nunca. Obtenerlos (scraping o IA) es la
+# transformación normal de la fuente, no la reparación de un error, así que no se informan como
+# reparación (G7). Si falta un dato que la fuente sí suele traer, eso sí se informa.
+CAMPOS_QUE_NO_TRAE = ("codigo_postal",)            # el CSV no trae CP: lo obtiene el bot
 
 UTM_A_GRADOS = Transformer.from_crs("EPSG:25830", "EPSG:4326", always_xy=True)
 # Rectángulo que contiene la Comunitat Valenciana (con algo de margen)
@@ -60,6 +69,38 @@ def provincia_por_ine(registro: dict) -> str | None:
     return PREFIJO_A_PROVINCIA.get(ine.zfill(5)[:2])
 
 
+# CSV completo de la CV (el de la Entrega 1). NO se carga en la BD: solo se usa como tabla de
+# consulta código INE -> nombre del municipio, igual que el XML completo en Cataluña.
+FICHERO_REFERENCIA = DATA / "datosCompletos" / "entidades_CV.csv"
+
+
+def _ine(registro: dict) -> str:
+    """Código INE del municipio con 5 cifras ('3065' -> '03065'), o '' si no es numérico."""
+    ine = (registro.get("cod_ine_mun") or "").strip()
+    return ine.zfill(5) if ine.isdigit() else ""
+
+
+@lru_cache(maxsize=1)
+def municipio_por_ine() -> dict[str, str]:
+    """Código INE -> nombre del municipio, el que más se repite en el CSV completo.
+
+    Ej.: '03065' -> 'Elx/Elche', '12040' -> 'Castelló de la Plana'. Sirve para:
+      - rellenar el municipio cuando viene vacío (Elche venía sin municipio, solo con el INE);
+      - que un mismo municipio se escriba siempre igual y no se creen dos localidades en la BD
+        ('Castellón de la Plana' y 'Castelló de la Plana' tienen el mismo INE 12040)."""
+    votos: dict[str, Counter] = defaultdict(Counter)
+    try:
+        with open(FICHERO_REFERENCIA, encoding="utf-8-sig", newline="") as f:
+            for fila in csv.DictReader(f):
+                ine = _ine(fila)
+                municipio = (fila.get("municipio") or "").strip()
+                if ine and municipio:
+                    votos[ine][municipio] += 1
+    except OSError:
+        return {}   # sin fichero de referencia se usa el municipio tal como venga
+    return {ine: c.most_common(1)[0][0] for ine, c in votos.items()}
+
+
 def motivo_descarte_mapeo(registro: dict) -> str | None:
     """Devuelve el motivo por el que un registro no se puede mapear, o None si es válido.
 
@@ -67,8 +108,8 @@ def motivo_descarte_mapeo(registro: dict) -> str | None:
     El contacto NO es criterio de búsqueda: que falte no es motivo de rechazo."""
     if not (registro.get("nombre") or "").strip():
         return "sin nombre / denominación vacía"
-    if not (registro.get("municipio") or "").strip():
-        return "sin localidad / municipio"
+    if not (registro.get("municipio") or "").strip() and _ine(registro) not in municipio_por_ine():
+        return "sin localidad / municipio (ni en el campo municipio ni en el código INE)"
     if not (registro.get("provincia") or "").strip() and provincia_por_ine(registro) is None:
         return "sin provincia (ni en el campo provincia ni en el código INE)"
     sector = (registro.get("sector") or "").strip()
@@ -107,16 +148,30 @@ def mapear(registro: dict) -> dict | None:
         return None
 
     nombre = registro["nombre"].strip()
-    localidad = registro["municipio"].strip()
     ambito = SECTOR_A_AMBITO[registro["sector"].strip()]
     reparaciones = []
+
+    # Localidad: el nombre que corresponde a su código INE. Repara el municipio vacío (Elche,
+    # INE 03065) y unifica las formas distintas del mismo municipio (Castellón/Castelló, INE 12040)
+    localidad = (registro.get("municipio") or "").strip()
+    oficial = municipio_por_ine().get(_ine(registro))
+    if oficial and oficial != localidad:
+        if localidad:
+            reparaciones.append(f"municipio '{localidad}' escrito de otra forma -> '{oficial}' "
+                                f"(nombre del código INE {_ine(registro)})")
+        else:
+            reparaciones.append(f"municipio vacío -> '{oficial}' (deducido del código INE {_ine(registro)})")
+        localidad = oficial
 
     # Provincia: manda el código INE del municipio (CV4: Dénia 03063 venía como 'València/Valencia')
     provincia = (registro.get("provincia") or "").strip()
     provincia_ine = provincia_por_ine(registro)
     if provincia_ine and provincia_ine != provincia:
-        reparaciones.append(f"provincia '{provincia or '(vacía)'}' incoherente con el código INE "
-                            f"{registro['cod_ine_mun'].strip()} -> {provincia_ine}")
+        if provincia:
+            reparaciones.append(f"provincia '{provincia}' incoherente con el código INE "
+                                f"{_ine(registro)} -> {provincia_ine}")
+        else:
+            reparaciones.append(f"provincia vacía -> {provincia_ine} (deducida del código INE {_ine(registro)})")
         provincia = provincia_ine
 
     partes = [p for p in ((registro.get("telefono") or "").strip(), (registro.get("email") or "").strip()) if p]

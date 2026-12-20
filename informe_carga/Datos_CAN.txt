@@ -1,0 +1,32 @@
+DATOS DE LA BD TRAS CARGAR Canarias (CAN)
+Fecha: 20/12/2026 18:46
+
+TABLA PROVINCIA (2 filas)
+codigo | nombre                
+-------+-----------------------
+1      | Las Palmas            
+2      | Santa Cruz de Tenerife
+
+TABLA LOCALIDAD (7 filas)
+codigo | nombre                      | provincia_codigo
+-------+-----------------------------+-----------------
+1      | Arrecife                    | 1               
+2      | La Oliva                    | 1               
+3      | Las Palmas de Gran Canaria  | 1               
+4      | Puerto de la Cruz           | 2               
+5      | San Andres y Sauces         | 2               
+6      | Santa Cruz de Tenerife      | 2               
+7      | Valsequillo de Gran Canaria | 1               
+
+TABLA ENTIDAD (9 filas)
+cod_entidad | nombre                                                           | ambito                                   | direccion                                 | codigo_postal | longitud    | latitud    | descripcion | contacto      | url                        | localidad_codigo
+------------+------------------------------------------------------------------+------------------------------------------+-------------------------------------------+---------------+-------------+------------+-------------+---------------+----------------------------+-----------------
+1           | Ciudad De San Juan De Dios                                       | DISCAPACIDAD                             | Ctra Carretera Ciudad San Juan De Dios, 1 | 35001         | -15.41343   | 28.09973   |             | (34)928339080 | www.sjdlaspalmas.es        | 3               
+2           | Asoc Innova Project Social                                       | CULTURA_Y_DESARROLLO_COMUNITARIO         | Avda Archipiélago Canario, 19, 3 A        | 38400         | -16.5582176 | 28.3987051 |             | (34)677257727 | www.innovaprojectsocial.es | 4               
+3           | Asociacion Mesumaria                                             | CULTURA_Y_DESARROLLO_COMUNITARIO         | Urb Los Almendros, 64                     | 35217         | -15.4791141 | 27.9959456 |             | (34)928686922 | https://www.mesumaria.org/ | 7               
+4           | Asoc Sociocultural Raiz Del Pueblo                               | CULTURA_Y_DESARROLLO_COMUNITARIO         | Calle Francisco Fuentes, 11, 11           | 35640         | -13.9257284 | 28.6111026 |             | (34)928868015 | www. raizdelpueblo.org     | 2               
+5           | Asociacion Canaria Cooperacion Solidaridad Internacional         | INCLUSION_SOCIAL                         | Calle Juan Rumeu García, 28, Baj          | 38008         | -16.2765966 | 28.4663195 |             | (34)639086426 |                            | 6               
+6           | Asociación De Celiacos Y Sensibles Al Gluten De Canarias Asoceca | INFANCIA_Y_JUVENTUD                      | Calle Pino Apolinario, 82                 | 35014         | -15.4370123 | 28.0972661 |             | (34)928230147 |                            | 3               
+7           | Lanzarote HelP-Lanzarote Ayuda                                   | VOLUNTARIADO_Y_PARTICIPACION_COMUNITARIA | Calle Méjico, 5, 1 F                      | 35500         | -13.54769   | 28.96302   |             | (34)928802313 |                            | 1               
+8           | Asoc. Tercera Edad Guardia Roldán                                | MAYORES                                  | Calle Bermúdez, 21                        | 38729         | -17.7597941 | 28.7991258 |             | (34)922451547 |                            | 5               
+9           | Asociacion Social Y Formativa Pitagoras                          | CULTURA_Y_DESARROLLO_COMUNITARIO         | Calle Tano, 27                            | 38111         | -16.3068306 | 28.426942  |             | (34)628747191 |                            | 6               

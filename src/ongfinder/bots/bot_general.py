@@ -11,12 +11,13 @@ from selenium.webdriver.support import expected_conditions as EC
 from selenium.common.exceptions import TimeoutException
 
 driver = None
+cookies_cerradas = False   # el banner de cookies solo sale la primera vez: luego no se espera por él
 ESPERA = 15
 URL_GPS = "https://www.coordenadas-gps.com/"
-# NUEVO: valor que trae el campo #address al cargar la web.
-# Por qué: el CP se lee de ese campo cuando la web lo rellena, así que hay que esperar a que deje
-# de tener el valor inicial para saber que ya ha respondido.
-DIRECCION_POR_DEFECTO = "New York, NY"
+# La web abre centrada en Nueva York: el campo #address trae "New York, NY, USA" y la latitud
+# 40.7127837 hasta que responde a nuestra búsqueda. Mientras se vean, la respuesta aún no ha llegado.
+DIRECCION_POR_DEFECTO = "New York"
+LATITUD_POR_DEFECTO = "40.7127837"
 
 
 def get_driver():
@@ -32,7 +33,15 @@ def get_driver():
 
 
 def cerrar_cookies(d):
-    """Cierra banners de cookies comunes. Si no hay banner, no hace nada."""
+    """Cierra banners de cookies comunes. Si no hay banner, no hace nada.
+
+    Solo se intenta en la primera página: una vez aceptadas, el navegador recuerda la cookie y ya
+    no sale el banner. Antes se esperaba hasta 3 s por cada selector en CADA búsqueda (hasta 9 s
+    perdidos por registro)."""
+    global cookies_cerradas
+    if cookies_cerradas:
+        return
+    cookies_cerradas = True
     selectores = [
         (By.CSS_SELECTOR, "button.fc-cta-consent, .fc-primary-button"),
         (By.ID, "onetrust-accept-btn-handler"),
@@ -77,6 +86,8 @@ def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: 
         caja = WebDriverWait(d, ESPERA).until(EC.visibility_of_element_located((By.ID, "address")))
         caja.clear()
         caja.send_keys(texto)
+        # Se vacía la latitud: así, cuando vuelva a tener un valor, es la respuesta a ESTA búsqueda
+        d.execute_script("document.getElementById('latitude').value = '';")
 
         # Botón específico de búsqueda por dirección
         boton = WebDriverWait(d, ESPERA).until(
@@ -84,13 +95,21 @@ def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: 
         )
         d.execute_script("arguments[0].click();", boton)
 
-        # Esperar a que el valor de latitud no esté vacío ni sea el valor por defecto (NYC: 40.7127837)
+        # Esperar a que la latitud tenga valor y no sea la de Nueva York (valor inicial de la web)
         def coordenadas_listas(driver_):
             val = driver_.find_element(By.ID, "latitude").get_attribute("value")
-            return val and val != "40.7127837"
+            return val and val != LATITUD_POR_DEFECTO
 
         WebDriverWait(d, ESPERA).until(coordenadas_listas)
-        time.sleep(4)
+        # La web a veces corrige el punto justo después: se espera a que la latitud no cambie durante
+        # 1 s (antes eran 4 s fijos)
+        anterior = None
+        for _ in range(8):
+            actual = d.find_element(By.ID, "latitude").get_attribute("value")
+            if actual == anterior:
+                break
+            anterior = actual
+            time.sleep(1)
 
         lat = float(d.find_element(By.ID, "latitude").get_attribute("value").replace(",", "."))
         lon = float(d.find_element(By.ID, "longitude").get_attribute("value").replace(",", "."))
@@ -121,16 +140,21 @@ def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str:
             caja.clear()
             caja.send_keys(str(valor))
 
+        # Se vacía el campo de la dirección: así, cuando vuelva a tener texto, es la respuesta a
+        # ESTAS coordenadas. Antes se comparaba con "New York, NY", pero la web pone
+        # "New York, NY, USA", así que se leía la dirección por defecto sin esperar ("no trae CP")
+        d.execute_script("document.getElementById('address').value = '';")
+
         # Botón "Obtener Dirección" de la parte de grados decimales
         boton = WebDriverWait(d, ESPERA).until(
             EC.element_to_be_clickable((By.CSS_SELECTOR, "button[onclick='codeLatLng(1)']"))
         )
         d.execute_script("arguments[0].click();", boton)
 
-        # Esperar a que la web cambie la dirección por defecto por la de las coordenadas
+        # Esperar a que la web escriba una dirección que no sea la de Nueva York
         def direccion_lista(driver_):
             val = driver_.find_element(By.ID, "address").get_attribute("value")
-            return val and val != DIRECCION_POR_DEFECTO
+            return val and DIRECCION_POR_DEFECTO not in val
 
         WebDriverWait(d, ESPERA).until(direccion_lista)
         direccion = d.find_element(By.ID, "address").get_attribute("value")

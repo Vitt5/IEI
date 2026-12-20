@@ -1,0 +1,34 @@
+INFORME DE CARGA - Catalunya (CAT)
+Fecha: 20/12/2026 18:46
+Registros leídos de la fuente: 12
+Entidades en la BD tras la carga (empezando con la BD vacía): 9
+
+i) REGISTROS CORRECTOS INSERTADOS SIN CAMBIOS: 3
+  1. HAMMADA,Associaciód'amicsdelpobleSahrauí
+  2. AssociacióLangutaniBlueBirdsFC
+  3. AssociacióElFarServeiSocialProtestant(anteriorElFarServeiSocialEvangèlic)
+
+ii) REGISTROS REPARADOS E INSERTADOS: 6
+  1. AssociacióEntrepobles
+       - código postal de 4 cifras ('8018') -> '08018' (se había perdido el 0 inicial)
+  2. AssociacióDonesSolidàriesDonaPas
+       - código postal '25 600' con separadores -> '25600'
+  3. FundacióPrivadaFerreruelaSanFeliu
+       - código postal '46001' no válido para Cataluña -> se obtendrá por scraping a partir de la dirección (provincia Lleida por el municipio)
+       - sin código postal -> 25002 obtenido por scraping a partir de las coordenadas
+  4. AssociacióSOLIDARA,SolidaritatCatalanaperalacooperacióielsdretshumans
+       - localidad 'BARCELONA' venía en mayúsculas -> 'Barcelona'
+  5. FundaciónProvocandolaPaz
+       - código postal '43-870' con separadores -> '43870'
+  6. Codenaf-Catalunya(CooperaciónyDesarrolloconelNortedeÀfrica-Catalunya)
+       - municipio vacío -> 'Palau-saverdera' (deducido del código postal 17495)
+
+iii) REGISTROS RECHAZADOS: 3
+  1. Entidad sin denominación (NIF: G43967157)
+       Motivo: sin nombre / denominación vacía
+  2. HAMMADA,Associaciód'amicsdelpobleSahrauí
+       Motivo: registro duplicado idéntico (todos sus datos son iguales a uno anterior)
+  3. AssociacióLangutaniBlueBirdsFC
+       Motivo: registro duplicado: misma entidad (nombre, localidad y ámbito) que otro registro anterior de la fuente
+
+Comprobación: 3 correctos + 6 reparados + 3 rechazados = 12 (leídos: 12)

@@ -14,6 +14,7 @@ const lista = document.getElementById("lista");
 const resumen = document.getElementById("resumen");
 const error = document.getElementById("error");
 const estadoMapa = document.getElementById("estado-mapa");
+const campoProvincia = document.getElementById("provincia");
 
 // ---------- Mapa ----------
 
@@ -53,6 +54,7 @@ function recortar(texto, max) {
 async function cargarMapa() {
   try {
     const entidades = await pedirJSON(`${API_BUSQUEDA}/api/entidades`);
+    prepararSugerencias(entidades);
     let conCoordenadas = 0;
     for (const e of entidades) {
       if (e.latitud == null || e.longitud == null) continue;
@@ -121,6 +123,100 @@ function resaltar(ids) {
     mapa.flyToBounds(L.latLngBounds(puntos).pad(0.2), { maxZoom: 13, duration: 0.8 });
   }
 }
+
+// ---------- Sugerencias al escribir (localidad y provincia) ----------
+// Con las entidades que ya se piden para el mapa se sacan las localidades y provincias que hay en
+// el almacén. Al escribir se despliega una lista con las que contienen lo escrito, sin importar
+// mayúsculas ni tildes ("giro" -> "Girona"), y se puede elegir con el ratón o con las flechas y
+// Enter. Si hay una provincia escrita, en localidad solo se sugieren las de esa provincia.
+// (No se usa <datalist> porque Firefox no lo muestra en campos con autocomplete="off".)
+
+let localidadesPorProvincia = new Map(); // provincia -> Set de localidades
+const MAX_SUGERENCIAS = 8;
+
+function sinTildes(texto) {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+function prepararSugerencias(entidades) {
+  localidadesPorProvincia = new Map();
+  for (const e of entidades) {
+    if (!e.provincia || !e.localidad) continue;
+    if (!localidadesPorProvincia.has(e.provincia)) localidadesPorProvincia.set(e.provincia, new Set());
+    localidadesPorProvincia.get(e.provincia).add(e.localidad);
+  }
+}
+
+function opcionesProvincia() {
+  return [...localidadesPorProvincia.keys()];
+}
+
+function opcionesLocalidad() {
+  const escrita = sinTildes(campoProvincia.value.trim());
+  const localidades = new Set();
+  for (const [provincia, locs] of localidadesPorProvincia) {
+    if (!escrita || sinTildes(provincia).includes(escrita)) locs.forEach((l) => localidades.add(l));
+  }
+  return [...localidades];
+}
+
+function autocompletar(campo, obtenerOpciones) {
+  const listaSug = document.getElementById(campo.getAttribute("aria-controls"));
+  let activa = -1;
+
+  function cerrar() {
+    listaSug.hidden = true;
+    campo.setAttribute("aria-expanded", "false");
+    activa = -1;
+  }
+
+  function elegir(valor) {
+    campo.value = valor;
+    cerrar();
+    campo.dispatchEvent(new Event("input"));   // p. ej. al elegir provincia se filtran las localidades
+    cerrar();
+  }
+
+  function mostrar() {
+    const escrito = sinTildes(campo.value.trim());
+    const coinciden = obtenerOpciones()
+      .filter((o) => sinTildes(o).includes(escrito) && sinTildes(o) !== escrito)
+      .sort((a, b) => a.localeCompare(b, "es"))
+      .slice(0, MAX_SUGERENCIAS);
+    listaSug.replaceChildren(...coinciden.map((valor) => {
+      const li = document.createElement("li");
+      li.textContent = valor;
+      li.setAttribute("role", "option");
+      // mousedown y no click: si no, el campo pierde el foco y la lista se cierra antes de elegir
+      li.addEventListener("mousedown", (ev) => { ev.preventDefault(); elegir(valor); });
+      return li;
+    }));
+    activa = -1;
+    listaSug.hidden = coinciden.length === 0;
+    campo.setAttribute("aria-expanded", String(!listaSug.hidden));
+  }
+
+  function marcar(nueva) {
+    const items = listaSug.children;
+    if (!items.length) return;
+    activa = (nueva + items.length) % items.length;
+    [...items].forEach((li, i) => li.classList.toggle("activa", i === activa));
+  }
+
+  campo.addEventListener("input", mostrar);
+  campo.addEventListener("focus", mostrar);
+  campo.addEventListener("blur", cerrar);
+  campo.addEventListener("keydown", (ev) => {
+    if (listaSug.hidden) return;
+    if (ev.key === "ArrowDown") { ev.preventDefault(); marcar(activa + 1); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); marcar(activa - 1); }
+    else if (ev.key === "Enter" && activa >= 0) { ev.preventDefault(); elegir(listaSug.children[activa].textContent); }
+    else if (ev.key === "Escape") cerrar();
+  });
+}
+
+autocompletar(document.getElementById("localidad"), opcionesLocalidad);
+autocompletar(campoProvincia, opcionesProvincia);
 
 // ---------- Desplegable de tipos ----------
 
