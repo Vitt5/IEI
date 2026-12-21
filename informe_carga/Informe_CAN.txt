@@ -1,26 +1,44 @@
 INFORME DE CARGA - Canarias (CAN)
-Fecha: 20/12/2026 18:46
+Fecha: 21/12/2026 19:02
 Registros leídos de la fuente: 12
 Entidades en la BD tras la carga (empezando con la BD vacía): 9
 
-i) REGISTROS CORRECTOS INSERTADOS SIN CAMBIOS: 5
-  1. Ciudad De San Juan De Dios
-  2. Asoc Innova Project Social
-  3. Asociacion Mesumaria
-  4. Lanzarote HelP-Lanzarote Ayuda
-  5. Asociacion Social Y Formativa Pitagoras
+i) REGISTROS CORRECTOS INSERTADOS SIN CAMBIOS: 0
 
-ii) REGISTROS REPARADOS E INSERTADOS: 4
-  1. Asoc Sociocultural Raiz Del Pueblo
+ii) REGISTROS REPARADOS E INSERTADOS: 9
+  1. Ciudad De San Juan De Dios
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.099730, lon -15.413430)
+       - sin código postal -> 35001 obtenido por scraping a partir de las coordenadas
+  2. Asoc Innova Project Social
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.398705, lon -16.558218)
+       - sin código postal -> 38400 obtenido por scraping a partir de las coordenadas
+  3. Asociacion Mesumaria
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 27.995946, lon -15.479114)
+       - sin código postal -> 35217 obtenido por scraping a partir de las coordenadas
+  4. Asoc Sociocultural Raiz Del Pueblo
        - provincia '_U' no válida o incoherente -> Las Palmas (deducida de la isla y del código de municipio)
        - localidad 'Oliva La' con el artículo detrás -> 'La Oliva'
        - sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre
-  2. Asociacion Canaria Cooperacion Solidaridad Internacional
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.611103, lon -13.925728)
+       - sin código postal -> 35640 obtenido por scraping a partir de las coordenadas
+  5. Asociacion Canaria Cooperacion Solidaridad Internacional
        - sin ámbito en origen -> INCLUSION_SOCIAL asignado por IA a partir del nombre
-  3. Asociación De Celiacos Y Sensibles Al Gluten De Canarias Asoceca
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.466320, lon -16.276597)
+       - sin código postal -> 38008 obtenido por scraping a partir de las coordenadas
+  6. Asociación De Celiacos Y Sensibles Al Gluten De Canarias Asoceca
        - municipio '_U' -> 'Las Palmas de Gran Canaria' (deducido del código de municipio 35001)
-  4. Asoc. Tercera Edad Guardia Roldán
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.097266, lon -15.437012)
+       - sin código postal -> 35014 obtenido por scraping a partir de las coordenadas
+  7. Lanzarote HelP-Lanzarote Ayuda
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.963020, lon -13.547690)
+       - sin código postal -> 35500 obtenido por scraping a partir de las coordenadas
+  8. Asoc. Tercera Edad Guardia Roldán
        - provincia 'Desconocida' no válida o incoherente -> Santa Cruz de Tenerife (deducida de la isla y del código de municipio)
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.799126, lon -17.759794)
+       - sin código postal -> 38729 obtenido por scraping a partir de las coordenadas
+  9. Asociacion Social Y Formativa Pitagoras
+       - sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.426942, lon -16.306831)
+       - sin código postal -> 38111 obtenido por scraping a partir de las coordenadas
 
 iii) REGISTROS RECHAZADOS: 3
   1. Entidad sin denominación (NIF: G76783414)
@@ -30,4 +48,4 @@ iii) REGISTROS RECHAZADOS: 3
   3. Asociacion Canaria Cooperacion Solidaridad Internacional
        Motivo: registro duplicado: misma entidad (nombre, localidad y ámbito) que otro registro anterior de la fuente
 
-Comprobación: 5 correctos + 4 reparados + 3 rechazados = 12 (leídos: 12)
+Comprobación: 0 correctos + 9 reparados + 3 rechazados = 12 (leídos: 12)

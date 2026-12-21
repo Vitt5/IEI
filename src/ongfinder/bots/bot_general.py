@@ -55,6 +55,50 @@ XPATH_CONSENTIMIENTO = ("//button[" + " or ".join(f"contains({_MINUSCULAS}, '{p}
                         " | //*[@role='button'][" + " or ".join(f"contains({_MINUSCULAS}, '{p}')" for p in _PALABRAS) + "]")
 
 
+# NUEVO: pistas para distinguir el iframe de un aviso de consentimiento del de un anuncio
+_MARCOS_CONSENTIMIENTO = ("consent", "cmp", "cookie", "privacy", "fundingchoices", "fc-", "didomi",
+                          "onetrust", "quantcast", "cookiebot")
+_MARCOS_ANUNCIO = ("googlesyndication", "doubleclick", "google_ads", "aswift", "adservice", "safeframe")
+
+# NUEVO: JavaScript que quita de la página los anuncios y las capas que tapan el formulario:
+# iframes y bloques de anuncios de Google, el anuncio a pantalla completa ("vignette", que añade
+# #google_vignette a la URL) y cualquier capa fija con z-index alto que no sea el aviso de
+# consentimiento ni contenga el formulario. Devuelve cuántos elementos ha quitado.
+JS_QUITAR_ANUNCIOS = """
+    let quitados = 0;
+    const quitar = el => { if (el && el.parentNode) { el.parentNode.removeChild(el); quitados++; } };
+    const formulario = ['address', 'latitude', 'longitude'].map(id => document.getElementById(id));
+    const tieneFormulario = el => formulario.some(f => f && el.contains(f));
+    const esConsentimiento = el => !!el.closest('.fc-consent-root, .fc-dialog-container, #onetrust-banner-sdk, #didomi-host, #CybotCookiebotDialog, .qc-cmp2-container');
+    document.querySelectorAll(
+        'iframe[src*="googlesyndication"], iframe[src*="doubleclick"], iframe[id^="aswift"], iframe[id^="google_ads"], ' +
+        'ins.adsbygoogle, [id^="google_vignette"], [id*="google_vignette"], div[id^="aswift"], .google-auto-placed, ' +
+        '[data-vignette-loaded], [data-anchor-status]'
+    ).forEach(el => { if (!tieneFormulario(el)) quitar(el); });
+    document.querySelectorAll('body *').forEach(el => {
+        const st = getComputedStyle(el);
+        if ((st.position === 'fixed' || st.position === 'sticky') && parseInt(st.zIndex || '0', 10) >= 1000
+                && !esConsentimiento(el) && !tieneFormulario(el)) quitar(el);
+    });
+    if (location.hash.indexOf('google_vignette') !== -1) history.replaceState(null, '', location.pathname + location.search);
+    document.body.style.overflow = 'auto';
+    document.documentElement.style.overflow = 'auto';
+    return quitados;
+"""
+
+
+def quitar_anuncios(d) -> None:
+    """NUEVO: quita anuncios y capas que tapan la web antes de escribir y de pulsar.
+    Por qué: en las cargas del 21/12 la captura de fallo mostraba la web llena de anuncios y
+    muchos registros se quedaban sin coordenadas o sin CP."""
+    try:
+        n = d.execute_script(JS_QUITAR_ANUNCIOS)
+        if n:
+            print(f"[bot] Quitados {n} anuncios o capas de la web")
+    except Exception:
+        pass
+
+
 def _pulsar_consentimiento(d) -> bool:
     """Busca un botón de aceptar visible (en la página y en sus iframes) y lo pulsa. True si lo pulsa."""
     def en_documento_actual() -> bool:
@@ -71,9 +115,15 @@ def _pulsar_consentimiento(d) -> bool:
 
     if en_documento_actual():
         return True
-    # Algunas plataformas meten el aviso en un iframe (los de Twitter de la web se saltan)
+    # Algunas plataformas meten el aviso en un iframe.
+    # MODIFICADO: solo se entra en iframes que parecen de consentimiento (antes se entraba en todos
+    # menos los de Twitter). Por qué: los anuncios también van en iframes y traen botones como
+    # "Accept" o "De acuerdo"; el clic genérico podía pulsar un anuncio y sacar al bot de la web.
     for marco in d.find_elements(By.TAG_NAME, "iframe"):
-        if "twitter" in (marco.get_attribute("src") or "") or not marco.is_displayed():
+        datos = " ".join((marco.get_attribute(a) or "") for a in ("src", "id", "name", "title")).lower()
+        if not any(p in datos for p in _MARCOS_CONSENTIMIENTO) or any(p in datos for p in _MARCOS_ANUNCIO):
+            continue
+        if not marco.is_displayed():
             continue
         try:
             d.switch_to.frame(marco)
@@ -126,6 +176,7 @@ def _captura_fallo(d, que: str) -> None:
 def abrir_coordenadas_gps(d):
     d.get(URL_GPS)
     cerrar_cookies(d)
+    quitar_anuncios(d)   # NUEVO: anuncios y capas fuera antes de tocar el formulario
 
     # Si WebGL falla en Selenium, mockeamos gl_map para que la web pueda rellenar los inputs
     d.execute_script("""
@@ -138,7 +189,24 @@ def abrir_coordenadas_gps(d):
     """)
 
 
+INTENTOS = 3   # NUEVO: veces que se prueba cada búsqueda antes de darla por fallida
+
+
 def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: str = ""):
+    """NUEVO: prueba hasta INTENTOS veces, volviendo a cargar la página en cada intento.
+    Por qué: la web falla a ratos (anuncios, respuestas lentas) y el mismo registro que hoy falla
+    funciona al repetir la carga; con un fallo suelto se perdía el registro entero."""
+    for intento in range(1, INTENTOS + 1):
+        coords = _coordenadas_un_intento(direccion, localidad, provincia, ultimo=intento == INTENTOS)
+        if coords:
+            return coords
+        if intento < INTENTOS:
+            print(f"       reintento {intento + 1}/{INTENTOS} de la geolocalización...")
+            time.sleep(2 * intento)
+    return None
+
+
+def _coordenadas_un_intento(direccion: str, localidad: str, provincia: str, ultimo: bool):
     # MODIFICADO: abrir la web, cerrar cookies y simular el mapa se hace ahora con abrir_coordenadas_gps().
     # Por qué: ese mismo código lo necesita también la búsqueda del CP. El scraping no cambia.
     d = get_driver()
@@ -150,6 +218,7 @@ def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: 
         caja = WebDriverWait(d, ESPERA).until(EC.visibility_of_element_located((By.ID, "address")))
         caja.clear()
         caja.send_keys(texto)
+        quitar_anuncios(d)   # NUEVO: por si ha salido un anuncio mientras se escribía
         # Se vacía la latitud: así, cuando vuelva a tener un valor, es la respuesta a ESTA búsqueda
         d.execute_script("document.getElementById('latitude').value = '';")
 
@@ -180,8 +249,9 @@ def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: 
         return lat, lon
 
     except Exception as e:
-        print(f"AVISO: No se pudo geolocalizar '{texto}': {type(e).__name__}: {e}")
-        _captura_fallo(d, "la geolocalización")
+        print(f"AVISO: No se pudo geolocalizar '{texto}': {type(e).__name__}: {str(e).strip()[:150]}")
+        if ultimo:   # MODIFICADO: la captura solo en el último intento
+            _captura_fallo(d, "la geolocalización")
         return None
 
 # MODIFICADO (reescrita entera): obtiene el CP con scraping completo de coordenadas-gps.com.
@@ -193,7 +263,21 @@ def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: 
 # Esto se usa para la Comunitat Valenciana y para Canarias.
 # Además ya no hace falta la pausa de 1,2 s, que era el límite de peticiones de Nominatim.
 def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str:
-    """Obtiene el CP de la dirección que muestra coordenadas-gps.com para (lat, lon). "" si no hay."""
+    """Obtiene el CP de la dirección que muestra coordenadas-gps.com para (lat, lon). "" si no hay.
+    NUEVO: si la web falla se prueba hasta INTENTOS veces volviendo a cargar la página. Si la web
+    responde pero la dirección no trae CP no se reintenta (es la respuesta, no un fallo)."""
+    for intento in range(1, INTENTOS + 1):
+        cp = _cp_un_intento(lat, lon, ultimo=intento == INTENTOS)
+        if cp is not None:
+            return cp
+        if intento < INTENTOS:
+            print(f"       reintento {intento + 1}/{INTENTOS} del código postal...")
+            time.sleep(2 * intento)
+    return ""
+
+
+def _cp_un_intento(lat: float, lon: float, ultimo: bool):
+    """Un intento: devuelve el CP, "" si la dirección no trae CP, o None si la web ha fallado."""
     d = get_driver()
     try:
         abrir_coordenadas_gps(d)
@@ -203,6 +287,7 @@ def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str:
             caja = WebDriverWait(d, ESPERA).until(EC.visibility_of_element_located((By.ID, campo)))
             caja.clear()
             caja.send_keys(str(valor))
+        quitar_anuncios(d)   # NUEVO: por si ha salido un anuncio mientras se escribía
 
         # Se vacía el campo de la dirección: así, cuando vuelva a tener texto, es la respuesta a
         # ESTAS coordenadas. Antes se comparaba con "New York, NY", pero la web pone
@@ -224,9 +309,10 @@ def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str:
         direccion = d.find_element(By.ID, "address").get_attribute("value")
 
     except Exception as e:   # la web no responde, no aparece el botón o no llega la dirección
-        print(f"AVISO: No se pudo obtener CP para ({lat}, {lon}): {type(e).__name__}: {e}")
-        _captura_fallo(d, "el código postal")
-        return ""
+        print(f"AVISO: No se pudo obtener CP para ({lat}, {lon}): {type(e).__name__}: {str(e).strip()[:150]}")
+        if ultimo:   # MODIFICADO: la captura solo en el último intento
+            _captura_fallo(d, "el código postal")
+        return None   # MODIFICADO: None = fallo de la web (se reintenta); "" = sin CP
 
     # Ej.: "Carrer de Benimodo, 46022 València, España" -> "46022"
     encontrado = re.search(r"\b\d{5}\b", direccion)

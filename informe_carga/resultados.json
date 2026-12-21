@@ -6,31 +6,37 @@
     "mapeados": 10,
     "procesados": 10,
     "cargados": 9,
-    "reparados": 5,
+    "reparados": 9,
     "descartados": 3,
     "registros": [
       {
         "estado": "anadido",
         "nombre": "CENTRO OCUPACIONAL LA COSTERA CANAL",
-        "reparaciones": []
+        "reparaciones": [
+          "sin código postal -> 46800 obtenido por scraping a partir de las coordenadas"
+        ]
       },
       {
         "estado": "anadido",
         "nombre": "CENTRO CASAVERDE ELCHE",
         "reparaciones": [
-          "municipio vacío -> 'Elx/Elche' (deducido del código INE 03065)"
+          "municipio vacío -> 'Elx/Elche' (deducido del código INE 03065)",
+          "sin código postal -> 03201 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "RESIDENCIA P.M.D. SOLIMAR MASSANASSA",
-        "reparaciones": []
+        "reparaciones": [
+          "sin código postal -> 46470 obtenido por scraping a partir de las coordenadas"
+        ]
       },
       {
         "estado": "anadido",
         "nombre": "RESIDENCIA PARA PERSONAS MAYORES DEPENDIENTES NTRA. SRA. DE LA ESTRELLA",
         "reparaciones": [
-          "provincia vacía -> València/Valencia (deducida del código INE 46244)"
+          "provincia vacía -> València/Valencia (deducida del código INE 46244)",
+          "sin código postal -> 46901 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
@@ -38,20 +44,24 @@
         "nombre": "CDIAT DE PENYAGOLOSA",
         "reparaciones": [
           "coordenadas UTM (0, 0) fuera de la Comunitat Valenciana (lat 0.00, lon -7.49): se descartan y se obtendrán a partir de la dirección",
-          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 40.214472, lon -0.171549)"
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 40.214472, lon -0.171549)",
+          "sin código postal -> 12132 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "CENTRO ATENCION DIURNA PARA PERSONAS CON DISCAPACIDAD EN SITUACION DE DEPENDENCIA \"GREGORIO ORTIZ",
         "reparaciones": [
-          "provincia 'Castelló/Castellón' incoherente con el código INE 03902 -> Alacant/Alicante"
+          "provincia 'Castelló/Castellón' incoherente con el código INE 03902 -> Alacant/Alicante",
+          "sin código postal -> 03191 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "CENTRE DE DIA AFDEM",
-        "reparaciones": []
+        "reparaciones": [
+          "sin código postal -> 12003 obtenido por scraping a partir de las coordenadas"
+        ]
       },
       {
         "estado": "rechazado",
@@ -67,7 +77,8 @@
         "estado": "anadido",
         "nombre": "CENTRO DE REHABILITACIÓN E INTEGRACIÓN SOCIAL PARA ENFERMOS MENTALES CRÓNICOS GRAN VÍA",
         "reparaciones": [
-          "municipio 'Castellón de la Plana' escrito de otra forma -> 'Castelló de la Plana' (nombre del código INE 12040)"
+          "municipio 'Castellón de la Plana' escrito de otra forma -> 'Castelló de la Plana' (nombre del código INE 12040)",
+          "sin código postal -> 12006 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
@@ -78,11 +89,13 @@
       {
         "estado": "anadido",
         "nombre": "CENTRO OCUPACIONAL \"BELCAIRE\"",
-        "reparaciones": []
+        "reparaciones": [
+          "sin código postal -> 12600 obtenido por scraping a partir de las coordenadas"
+        ]
       }
     ],
     "error": null,
-    "fecha": "20/12/2026 18:45",
+    "fecha": "21/12/2026 19:01",
     "en_bd": 9,
     "tablas": {
       "provincia": [
@@ -269,23 +282,32 @@
     "mapeados": 10,
     "procesados": 10,
     "cargados": 9,
-    "reparados": 4,
+    "reparados": 9,
     "descartados": 3,
     "registros": [
       {
         "estado": "anadido",
         "nombre": "Ciudad De San Juan De Dios",
-        "reparaciones": []
+        "reparaciones": [
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.099730, lon -15.413430)",
+          "sin código postal -> 35001 obtenido por scraping a partir de las coordenadas"
+        ]
       },
       {
         "estado": "anadido",
         "nombre": "Asoc Innova Project Social",
-        "reparaciones": []
+        "reparaciones": [
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.398705, lon -16.558218)",
+          "sin código postal -> 38400 obtenido por scraping a partir de las coordenadas"
+        ]
       },
       {
         "estado": "anadido",
         "nombre": "Asociacion Mesumaria",
-        "reparaciones": []
+        "reparaciones": [
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 27.995946, lon -15.479114)",
+          "sin código postal -> 35217 obtenido por scraping a partir de las coordenadas"
+        ]
       },
       {
         "estado": "anadido",
@@ -293,14 +315,18 @@
         "reparaciones": [
           "provincia '_U' no válida o incoherente -> Las Palmas (deducida de la isla y del código de municipio)",
           "localidad 'Oliva La' con el artículo detrás -> 'La Oliva'",
-          "sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre"
+          "sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.611103, lon -13.925728)",
+          "sin código postal -> 35640 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "Asociacion Canaria Cooperacion Solidaridad Internacional",
         "reparaciones": [
-          "sin ámbito en origen -> INCLUSION_SOCIAL asignado por IA a partir del nombre"
+          "sin ámbito en origen -> INCLUSION_SOCIAL asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.466320, lon -16.276597)",
+          "sin código postal -> 38008 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
@@ -312,13 +338,18 @@
         "estado": "anadido",
         "nombre": "Asociación De Celiacos Y Sensibles Al Gluten De Canarias Asoceca",
         "reparaciones": [
-          "municipio '_U' -> 'Las Palmas de Gran Canaria' (deducido del código de municipio 35001)"
+          "municipio '_U' -> 'Las Palmas de Gran Canaria' (deducido del código de municipio 35001)",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.097266, lon -15.437012)",
+          "sin código postal -> 35014 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "Lanzarote HelP-Lanzarote Ayuda",
-        "reparaciones": []
+        "reparaciones": [
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.963020, lon -13.547690)",
+          "sin código postal -> 35500 obtenido por scraping a partir de las coordenadas"
+        ]
       },
       {
         "estado": "rechazado",
@@ -329,7 +360,9 @@
         "estado": "anadido",
         "nombre": "Asoc. Tercera Edad Guardia Roldán",
         "reparaciones": [
-          "provincia 'Desconocida' no válida o incoherente -> Santa Cruz de Tenerife (deducida de la isla y del código de municipio)"
+          "provincia 'Desconocida' no válida o incoherente -> Santa Cruz de Tenerife (deducida de la isla y del código de municipio)",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.799126, lon -17.759794)",
+          "sin código postal -> 38729 obtenido por scraping a partir de las coordenadas"
         ]
       },
       {
@@ -340,11 +373,14 @@
       {
         "estado": "anadido",
         "nombre": "Asociacion Social Y Formativa Pitagoras",
-        "reparaciones": []
+        "reparaciones": [
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 28.426942, lon -16.306831)",
+          "sin código postal -> 38111 obtenido por scraping a partir de las coordenadas"
+        ]
       }
     ],
     "error": null,
-    "fecha": "20/12/2026 18:46",
+    "fecha": "21/12/2026 19:02",
     "en_bd": 9,
     "tablas": {
       "provincia": [
@@ -522,33 +558,42 @@
     "mapeados": 10,
     "procesados": 10,
     "cargados": 9,
-    "reparados": 6,
+    "reparados": 9,
     "descartados": 3,
     "registros": [
       {
         "estado": "anadido",
         "nombre": "AssociacióEntrepobles",
         "reparaciones": [
-          "código postal de 4 cifras ('8018') -> '08018' (se había perdido el 0 inicial)"
+          "código postal de 4 cifras ('8018') -> '08018' (se había perdido el 0 inicial)",
+          "sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.395350, lon 2.187157)"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "AssociacióDonesSolidàriesDonaPas",
         "reparaciones": [
-          "código postal '25 600' con separadores -> '25600'"
+          "código postal '25 600' con separadores -> '25600'",
+          "sin ámbito en origen -> MUJER asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.791715, lon 0.812499)"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "HAMMADA,Associaciód'amicsdelpobleSahrauí",
-        "reparaciones": []
+        "reparaciones": [
+          "sin ámbito en origen -> MIGRACION asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.074800, lon 1.052400)"
+        ]
       },
       {
         "estado": "anadido",
         "nombre": "FundacióPrivadaFerreruelaSanFeliu",
         "reparaciones": [
           "código postal '46001' no válido para Cataluña -> se obtendrá por scraping a partir de la dirección (provincia Lleida por el municipio)",
+          "sin ámbito en origen -> SALUD_Y_ATENCION_SOCIOSANITARIA asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.616740, lon 0.622180)",
           "sin código postal -> 25002 obtenido por scraping a partir de las coordenadas"
         ]
       },
@@ -561,19 +606,26 @@
         "estado": "anadido",
         "nombre": "AssociacióSOLIDARA,SolidaritatCatalanaperalacooperacióielsdretshumans",
         "reparaciones": [
-          "localidad 'BARCELONA' venía en mayúsculas -> 'Barcelona'"
+          "localidad 'BARCELONA' venía en mayúsculas -> 'Barcelona'",
+          "sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.386640, lon 2.175351)"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "AssociacióLangutaniBlueBirdsFC",
-        "reparaciones": []
+        "reparaciones": [
+          "sin ámbito en origen -> CULTURA_Y_DESARROLLO_COMUNITARIO asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 42.267125, lon 2.960505)"
+        ]
       },
       {
         "estado": "anadido",
         "nombre": "FundaciónProvocandolaPaz",
         "reparaciones": [
-          "código postal '43-870' con separadores -> '43870'"
+          "código postal '43-870' con separadores -> '43870'",
+          "sin ámbito en origen -> EDUCACION_Y_FORMACION asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 40.713100, lon 0.581000)"
         ]
       },
       {
@@ -585,13 +637,18 @@
         "estado": "anadido",
         "nombre": "Codenaf-Catalunya(CooperaciónyDesarrolloconelNortedeÀfrica-Catalunya)",
         "reparaciones": [
-          "municipio vacío -> 'Palau-saverdera' (deducido del código postal 17495)"
+          "municipio vacío -> 'Palau-saverdera' (deducido del código postal 17495)",
+          "sin ámbito en origen -> MIGRACION asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 42.307800, lon 3.146900)"
         ]
       },
       {
         "estado": "anadido",
         "nombre": "AssociacióElFarServeiSocialProtestant(anteriorElFarServeiSocialEvangèlic)",
-        "reparaciones": []
+        "reparaciones": [
+          "sin ámbito en origen -> INCLUSION_SOCIAL asignado por IA a partir del nombre",
+          "sin coordenadas -> obtenidas por scraping a partir de la dirección (lat 41.444719, lon 2.214294)"
+        ]
       },
       {
         "estado": "rechazado",
@@ -600,7 +657,7 @@
       }
     ],
     "error": null,
-    "fecha": "20/12/2026 18:46",
+    "fecha": "21/12/2026 19:03",
     "en_bd": 9,
     "tablas": {
       "provincia": [
@@ -745,7 +802,7 @@
         {
           "cod_entidad": 7,
           "nombre": "FundaciónProvocandolaPaz",
-          "ambito": "CULTURA_Y_DESARROLLO_COMUNITARIO",
+          "ambito": "EDUCACION_Y_FORMACION",
           "direccion": "Avda de la Ràpitanº 49",
           "codigo_postal": "43870",
           "longitud": 0.581,

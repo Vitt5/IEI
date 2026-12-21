@@ -1,5 +1,5 @@
 DATOS DE LA BD TRAS CARGAR Catalunya (CAT)
-Fecha: 20/12/2026 18:46
+Fecha: 21/12/2026 19:03
 
 TABLA PROVINCIA (4 filas)
 codigo | nombre   
@@ -30,6 +30,6 @@ cod_entidad | nombre                                                            
 4           | FundacióPrivadaFerreruelaSanFeliu                                         | SALUD_Y_ATENCION_SOCIOSANITARIA  | Av Dr Fleming, 14             | 25002         | 0.62218   | 41.61674   | Fundació          | 973245380 // 692174580 // info@fundacioferreruelacom     |                                   | 6               
 5           | AssociacióSOLIDARA,SolidaritatCatalanaperalacooperacióielsdretshumans     | CULTURA_Y_DESARROLLO_COMUNITARIO | Via Laietana 48 Apral 2       | 08003         | 2.1753514 | 41.38664   | Associació        | 934813660 // 645710938 // solidara@intersindical-csC.org | http://solidaracat                | 3               
 6           | AssociacióLangutaniBlueBirdsFC                                            | CULTURA_Y_DESARROLLO_COMUNITARIO | Carrer Besalú, 3              | 17600         | 2.9605047 | 42.2671248 | Associació        | 34972417097 // 602079936                                 |                                   | 5               
-7           | FundaciónProvocandolaPaz                                                  | CULTURA_Y_DESARROLLO_COMUNITARIO | Avda de la Ràpitanº 49        | 43870         | 0.581     | 40.7131    | FundacióEstatal   | 977701956 // 639416069 // provocandopaz@gmailcom         | http://wwwprovocandolapazcom      | 1               
+7           | FundaciónProvocandolaPaz                                                  | EDUCACION_Y_FORMACION            | Avda de la Ràpitanº 49        | 43870         | 0.581     | 40.7131    | FundacióEstatal   | 977701956 // 639416069 // provocandopaz@gmailcom         | http://wwwprovocandolapazcom      | 1               
 8           | Codenaf-Catalunya(CooperaciónyDesarrolloconelNortedeÀfrica-Catalunya)     | MIGRACION                        | Fontmallola, 3 B              | 17495         | 3.1469    | 42.3078    | Associació        | 972219916 // 657317340 // codenafgirona@gmailcom         | http://wwwcodenaforg              | 7               
 9           | AssociacióElFarServeiSocialProtestant(anteriorElFarServeiSocialEvangèlic) | INCLUSION_SOCIAL                 | Carrer Pirineus 2-6           | 08923         | 2.2142943 | 41.4447186 | Associació        | 933861048 // 625957322 // direccio@elfarsocialcat        | http://wwwserviciosocialelfarorg  | 8               
