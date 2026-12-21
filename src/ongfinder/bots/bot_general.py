@@ -8,7 +8,8 @@ from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
-from selenium.common.exceptions import TimeoutException
+
+from ongfinder.config import DATA_DIR
 
 driver = None
 cookies_cerradas = False   # el banner de cookies solo sale la primera vez: luego no se espera por él
@@ -32,27 +33,90 @@ def get_driver():
     return driver
 
 
-def cerrar_cookies(d):
-    """Cierra banners de cookies comunes. Si no hay banner, no hace nada.
+ESPERA_CONSENTIMIENTO = 10   # s que se espera, solo en la primera página, a que salga el aviso
 
-    Solo se intenta en la primera página: una vez aceptadas, el navegador recuerda la cookie y ya
-    no sale el banner. Antes se esperaba hasta 3 s por cada selector en CADA búsqueda (hasta 9 s
-    perdidos por registro)."""
-    global cookies_cerradas
-    if cookies_cerradas:
-        return
-    cookies_cerradas = True
-    selectores = [
-        (By.CSS_SELECTOR, "button.fc-cta-consent, .fc-primary-button"),
-        (By.ID, "onetrust-accept-btn-handler"),
-        (By.XPATH, "//button[contains(., 'Aceptar') or contains(., 'Accept') or contains(., 'Consent')]"),
-    ]
-    for by, sel in selectores:
-        try:
-            WebDriverWait(d, 3).until(EC.element_to_be_clickable((by, sel))).click()
-            return
-        except TimeoutException:
+# Botón de "aceptar" de las plataformas de consentimiento más habituales. coordenadas-gps.com usa
+# la de Google ("coordenadas-gps.com solicita tu consentimiento para usar tus datos personales",
+# botón "Consentir"), pero según la red o el país puede salir otra o ninguna.
+SELECTORES_CONSENTIMIENTO = [
+    "button.fc-cta-consent",                                    # Google (Funding Choices)
+    "#onetrust-accept-btn-handler",                             # OneTrust
+    "#didomi-notice-agree-button",                              # Didomi
+    ".qc-cmp2-summary-buttons button[mode='primary']",          # Quantcast
+    "#CybotCookiebotDialogBodyLevelButtonLevelOptinAllowAll",   # Cookiebot
+    "#CybotCookiebotDialogBodyButtonAccept",
+    ".cky-btn-accept",                                          # CookieYes
+    ".cmplz-accept",                                            # Complianz
+]
+# Si no encaja ningún selector: botón cuyo texto contenga una de estas palabras
+_MINUSCULAS = "translate(normalize-space(.), 'ABCDEFGHIJKLMNOPQRSTUVWXYZÁÉÍÓÚ', 'abcdefghijklmnopqrstuvwxyzáéíóú')"
+_PALABRAS = ("consentir", "aceptar", "acepto", "accept", "agree", "de acuerdo", "permitir todo", "allow all")
+XPATH_CONSENTIMIENTO = ("//button[" + " or ".join(f"contains({_MINUSCULAS}, '{p}')" for p in _PALABRAS) + "]"
+                        " | //*[@role='button'][" + " or ".join(f"contains({_MINUSCULAS}, '{p}')" for p in _PALABRAS) + "]")
+
+
+def _pulsar_consentimiento(d) -> bool:
+    """Busca un botón de aceptar visible (en la página y en sus iframes) y lo pulsa. True si lo pulsa."""
+    def en_documento_actual() -> bool:
+        candidatos = [e for sel in SELECTORES_CONSENTIMIENTO for e in d.find_elements(By.CSS_SELECTOR, sel)]
+        candidatos += d.find_elements(By.XPATH, XPATH_CONSENTIMIENTO)
+        for boton in candidatos:
+            try:
+                if boton.is_displayed():
+                    d.execute_script("arguments[0].click();", boton)   # por JS: no le afecta el overlay
+                    return True
+            except Exception:
+                continue
+        return False
+
+    if en_documento_actual():
+        return True
+    # Algunas plataformas meten el aviso en un iframe (los de Twitter de la web se saltan)
+    for marco in d.find_elements(By.TAG_NAME, "iframe"):
+        if "twitter" in (marco.get_attribute("src") or "") or not marco.is_displayed():
             continue
+        try:
+            d.switch_to.frame(marco)
+            if en_documento_actual():
+                return True
+        except Exception:
+            pass
+        finally:
+            d.switch_to.default_content()
+    return False
+
+
+def cerrar_cookies(d):
+    """Acepta el aviso de consentimiento/cookies si aparece. Si no hay aviso, no hace nada.
+
+    En la primera página se espera hasta ESPERA_CONSENTIMIENTO s a que salga, porque en equipos
+    lentos (la VM) aparece unos segundos después de cargar. En las siguientes páginas solo se mira
+    una vez, sin esperar: normalmente ya no sale porque el navegador recuerda la cookie, pero si
+    vuelve a salir se acepta igual. (Antes solo se miraba en la primera página, con 3 s por
+    selector: si el aviso tardaba más, se quedaba tapando la web el resto de la carga.)"""
+    global cookies_cerradas
+    limite = time.monotonic() + (0 if cookies_cerradas else ESPERA_CONSENTIMIENTO)
+    cookies_cerradas = True
+    while True:
+        if _pulsar_consentimiento(d):
+            print("[bot] Aviso de consentimiento de la web aceptado")
+            time.sleep(1)   # a que se cierre el aviso
+            return
+        if time.monotonic() >= limite:
+            return
+        time.sleep(0.5)
+
+
+def _captura_fallo(d, que: str) -> None:
+    """Guarda una captura de la web cuando el scraping falla, para ver qué había en pantalla
+    (p. ej. un aviso que no se ha podido cerrar). Se sobrescribe en cada fallo."""
+    try:
+        ruta = DATA_DIR / "extraidos" / "bot_fallo.png"
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        d.save_screenshot(str(ruta))
+        print(f"       (captura de la web al fallar {que}: {ruta})")
+    except Exception:
+        pass
 
 
 # NUEVO: abre coordenadas-gps.com, cierra las cookies y simula el mapa si WebGL falla.
@@ -117,7 +181,7 @@ def coordenadas_desde_direccion(direccion: str, localidad: str = "", provincia: 
 
     except Exception as e:
         print(f"AVISO: No se pudo geolocalizar '{texto}': {type(e).__name__}: {e}")
-       
+        _captura_fallo(d, "la geolocalización")
         return None
 
 # MODIFICADO (reescrita entera): obtiene el CP con scraping completo de coordenadas-gps.com.
@@ -161,6 +225,7 @@ def codigo_postal_desde_coordenadas(lat: float, lon: float) -> str:
 
     except Exception as e:   # la web no responde, no aparece el botón o no llega la dirección
         print(f"AVISO: No se pudo obtener CP para ({lat}, {lon}): {type(e).__name__}: {e}")
+        _captura_fallo(d, "el código postal")
         return ""
 
     # Ej.: "Carrer de Benimodo, 46022 València, España" -> "46022"
