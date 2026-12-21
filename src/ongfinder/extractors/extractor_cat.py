@@ -19,10 +19,9 @@ PREFIJO_A_PROVINCIA = {
 # Primeros 2 dígitos del CP de la comunidad. Un CP que no empiece así se descarta en main.py
 PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)
 
-# Criterios de búsqueda que esta fuente NO trae nunca. Obtenerlos (scraping o IA) es la
-# transformación normal de la fuente, no la reparación de un error, así que no se informan como
-# reparación (G7). Si falta un dato que la fuente sí suele traer, eso sí se informa.
-CAMPOS_QUE_NO_TRAE = ("coordenadas", "ambito")   # el XML no trae coordenadas ni ámbito
+# Criterios de búsqueda que esta fuente NO trae nunca.
+# Se deja vacío para que tanto las coordenadas (scraping) como el ámbito (IA) se notifiquen como reparación.
+CAMPOS_QUE_NO_TRAE = ()
 
 
 def leer_fuente() -> list[dict]:

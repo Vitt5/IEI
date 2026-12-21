@@ -28,10 +28,9 @@ PREFIJO_A_PROVINCIA = {
 }
 PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)  
 
-# Criterios de búsqueda que esta fuente NO trae nunca. Obtenerlos (scraping o IA) es la
-# transformación normal de la fuente, no la reparación de un error, así que no se informan como
-# reparación (G7). Si falta un dato que la fuente sí suele traer, eso sí se informa.
-CAMPOS_QUE_NO_TRAE = ("codigo_postal",)            # el CSV no trae CP: lo obtiene el bot
+# Criterios de búsqueda que esta fuente NO trae nunca.
+# Se deja vacío para que el código postal y las coordenadas por scraping sí se notifiquen como reparación.
+CAMPOS_QUE_NO_TRAE = ()
 
 UTM_A_GRADOS = Transformer.from_crs("EPSG:25830", "EPSG:4326", always_xy=True)
 # Rectángulo que contiene la Comunitat Valenciana (con algo de margen)

@@ -17,10 +17,9 @@ PREFIJO_A_PROVINCIA = {
 PREFIJOS_CP = tuple(PREFIJO_A_PROVINCIA)
 PROVINCIAS_CANARIAS = set(PREFIJO_A_PROVINCIA.values())
 
-# Criterios de búsqueda que esta fuente NO trae nunca. Obtenerlos (scraping o IA) es la
-# transformación normal de la fuente, no la reparación de un error, así que no se informan como
-# reparación (G7). Si falta un dato que la fuente sí suele traer, eso sí se informa.
-CAMPOS_QUE_NO_TRAE = ("codigo_postal", "coordenadas")   # el JSON no trae ni CP ni coordenadas
+# Criterios de búsqueda que esta fuente NO trae nunca.
+# Se deja vacío para que las coordenadas y el CP por scraping sí se notifiquen como reparación.
+CAMPOS_QUE_NO_TRAE = ()
 
 # Isla -> provincia (sirve para reparar la provincia cuando falta o viene mal)
 ISLA_A_PROVINCIA = {
