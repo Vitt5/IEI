@@ -17,15 +17,32 @@ let ocupado = false;
 
 // ---------- Estado del almacén ----------
 
+// Entidades de cada fuente en el almacén ({cv: 9, cat: 0, canarias: 9}), según la última consulta
+let cargadas = {};
+
 async function actualizarEstado() {
   try {
-    const { total } = await pedirJSON(`${API_CARGA}/api/almacen`);
+    const { total, fuentes } = await pedirJSON(`${API_CARGA}/api/almacen`);
     estadoAlmacen.innerHTML = total === 0
       ? "El almacén está vacío."
       : `Ahora hay <strong>${total.toLocaleString("es")}</strong> ${total === 1 ? "entidad" : "entidades"} en el almacén.`;
+    cargadas = fuentes || {};
+    marcarCargadas();
   } catch (err) {
     estadoAlmacen.textContent = err.message;
   }
+}
+
+// Deja marcadas las fuentes que ya están en el almacén y pone a su lado cuántas entidades tienen.
+// Volver a cargar una fuente marcada sustituye sus datos (no los duplica).
+function marcarCargadas() {
+  for (const c of casillas) {
+    const n = cargadas[c.value] || 0;
+    c.checked = n > 0;
+    const etiqueta = document.querySelector(`.ya-cargada[data-fuente="${c.value}"]`);
+    if (etiqueta) etiqueta.textContent = n > 0 ? `(cargada: ${n.toLocaleString("es")})` : "";
+  }
+  sincronizarTodas();
 }
 
 // ---------- "Seleccionar todas" ----------
@@ -161,8 +178,10 @@ formulario.addEventListener("reset", () => {
   if (ocupado) return;
   cancelarConfirmacion();
   error.hidden = true;
-  todas.indeterminate = false;
   resultados.innerHTML = MENSAJE_INICIAL;
+  // El "reset" del navegador desmarca las casillas justo después de este evento: luego se vuelven
+  // a marcar las fuentes que hay en el almacén
+  setTimeout(marcarCargadas, 0);
 });
 
 // ---------- Borrar almacén (doble clic para confirmar) ----------

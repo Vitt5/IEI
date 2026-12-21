@@ -4,14 +4,15 @@ Es el mismo flujo de la Parte 1 (wrapper -> mapping -> IA -> bot -> filtros -> B
 de escribir por pantalla y preguntar con input(), DEVUELVE un diccionario con el informe, que la
 API manda como JSON al front-end (recuadro "Resultados de la carga").
 
-Diferencia con la Parte 1: la carga ya NO vacía la BD. Borrar es una acción aparte
-(DELETE /api/almacen); el upsert evita que se dupliquen entidades al cargar dos veces.
+Diferencia con la Parte 1: la carga ya NO vacía la BD entera. Cada fuente sustituye solo sus
+propios datos (las entidades de sus provincias) y las demás fuentes no se tocan; así recargar un
+dataset no duplica entidades. Vaciarlo todo es una acción aparte (DELETE /api/almacen).
 """
 import re
 
 from ongfinder.bots.bot_IA_ambitos import asignar_ambitos
 from ongfinder.bots.bot_general import cerrar_bot, completar
-from ongfinder.db.repository import count, upsert_records
+from ongfinder.db.repository import contar_por_provincia, count, upsert_records
 from ongfinder.extractors import extractor_canarias, extractor_cat, extractor_cv
 from ongfinder.extractors.comun import coordenadas_en_provincia, guardar_json
 
@@ -238,8 +239,10 @@ def procesar_fuente(nombre: str) -> dict:
     descartados = duplicados_identicos + descartados_mapeo + sin_ambito + misma_entidad + descartados_cp
     guardar_json(descartados, f"{nombre}_descartados.json")
 
-    # 6. Carga en la BD
-    cargados = upsert_records(validos)
+    # 6. Carga en la BD: se borra antes lo que hubiera de esta fuente (sus provincias), en la misma
+    # transacción. Los válidos siempre son de estas provincias: el filtro del paso 5 lo exige
+    cargados = upsert_records(validos,
+                              reemplazar_provincias=list(extractor.PREFIJO_A_PROVINCIA.values()))
 
     registros = [seguimiento[i] for i in sorted(seguimiento)]
     return {
@@ -254,6 +257,16 @@ def procesar_fuente(nombre: str) -> dict:
         "registros": registros,
         "error": None,
     }
+
+
+def entidades_por_fuente() -> dict[str, int]:
+    """Nº de entidades que hay en la BD de cada fuente: {'cv': 9, 'cat': 0, 'canarias': 9}.
+
+    La BD no guarda de qué fuente viene cada entidad (no es parte del esquema global), pero cada
+    fuente tiene sus propias provincias, así que se cuenta por ellas."""
+    por_provincia = contar_por_provincia()
+    return {nombre: sum(por_provincia.get(p, 0) for p in ext.PREFIJO_A_PROVINCIA.values())
+            for nombre, ext in EXTRACTORES.items()}
 
 
 def cargar_fuentes(fuentes: list[str]) -> dict:

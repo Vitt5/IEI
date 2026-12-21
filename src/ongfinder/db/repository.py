@@ -15,39 +15,60 @@ def _sin_tildes(expr: str) -> str:
     return f"translate(lower({expr}), 'áàâäãéèêëíìîïóòôöõúùûüñç', 'aaaaaeeeeiiiiooooouuuunc')"
 
 
-def upsert_records(records: list[dict]) -> int:
+def upsert_records(records: list[dict], reemplazar_provincias: list[str] | None = None) -> int:
     """Carga registros del esquema global (salida de los extractores) en Provincia/Localidad/Entidad.
 
     Una entidad ya existente (mismo nombre, localidad y ámbito) se actualiza. Se hace por lotes
     para no pagar un viaje a la BD por fila.
+
+    Con reemplazar_provincias (las provincias de una fuente), antes se borran las entidades de esas
+    provincias: así recargar una fuente sustituye sus datos en vez de acumularlos (si la IA cambia
+    el ámbito de una entidad, el upsert no la reconocería y quedaría duplicada). Todo va en la misma
+    transacción: si algo falla, se conserva lo que había.
     """
-    if not records:
+    if not records and not reemplazar_provincias:
         return 0
     provincias = sorted({r["provincia"] for r in records})
     with get_conn() as conn:
         with conn.cursor() as cur:
-            cur.executemany("INSERT INTO provincia (nombre) VALUES (%s) ON CONFLICT (nombre) DO NOTHING",
-                            [(p,) for p in provincias])
-            prov = {r["nombre"]: r["codigo"] for r in cur.execute(
-                "SELECT codigo, nombre FROM provincia WHERE nombre = ANY(%s)", (provincias,))}
-
-            localidades = sorted({(r["localidad"], prov[r["provincia"]]) for r in records})
-            cur.executemany("INSERT INTO localidad (nombre, provincia_codigo) VALUES (%s, %s) "
-                            "ON CONFLICT (nombre, provincia_codigo) DO NOTHING", localidades)
-            loc = {(r["nombre"], r["provincia_codigo"]): r["codigo"] for r in cur.execute(
-                """SELECT l.codigo, l.nombre, l.provincia_codigo FROM localidad l
-                   JOIN unnest(%s::text[], %s::int[]) AS x(nombre, prov)
-                     ON l.nombre = x.nombre AND l.provincia_codigo = x.prov""",
-                ([n for n, _ in localidades], [p for _, p in localidades]))}
-
-            cur.executemany(
-                f"""INSERT INTO entidad ({", ".join(_FIELDS)}, localidad_codigo)
-                    VALUES ({", ".join(f"%({f})s" for f in _FIELDS)}, %(loc)s)
-                    ON CONFLICT (nombre, localidad_codigo, ambito) DO UPDATE SET
-                    {", ".join(f"{f} = EXCLUDED.{f}" for f in _FIELDS if f not in ("nombre", "ambito"))}""",
-                [{**{f: r.get(f, "") for f in _FIELDS},
-                  "loc": loc[(r["localidad"], prov[r["provincia"]])]} for r in records])
+            if reemplazar_provincias:
+                cur.execute("""DELETE FROM entidad e USING localidad l, provincia p
+                               WHERE e.localidad_codigo = l.codigo AND l.provincia_codigo = p.codigo
+                                 AND p.nombre = ANY(%s)""", (list(reemplazar_provincias),))
+            if records:
+                _insertar(cur, records, provincias)
+            if reemplazar_provincias:
+                # Localidades y provincias que se han quedado sin entidades
+                cur.execute("DELETE FROM localidad l WHERE NOT EXISTS "
+                            "(SELECT 1 FROM entidad e WHERE e.localidad_codigo = l.codigo)")
+                cur.execute("DELETE FROM provincia p WHERE NOT EXISTS "
+                            "(SELECT 1 FROM localidad l WHERE l.provincia_codigo = p.codigo)")
     return len(records)
+
+
+def _insertar(cur, records: list[dict], provincias: list[str]) -> None:
+    """Inserta (o actualiza) provincias, localidades y entidades con el cursor dado."""
+    cur.executemany("INSERT INTO provincia (nombre) VALUES (%s) ON CONFLICT (nombre) DO NOTHING",
+                    [(p,) for p in provincias])
+    prov = {r["nombre"]: r["codigo"] for r in cur.execute(
+        "SELECT codigo, nombre FROM provincia WHERE nombre = ANY(%s)", (provincias,))}
+
+    localidades = sorted({(r["localidad"], prov[r["provincia"]]) for r in records})
+    cur.executemany("INSERT INTO localidad (nombre, provincia_codigo) VALUES (%s, %s) "
+                    "ON CONFLICT (nombre, provincia_codigo) DO NOTHING", localidades)
+    loc = {(r["nombre"], r["provincia_codigo"]): r["codigo"] for r in cur.execute(
+        """SELECT l.codigo, l.nombre, l.provincia_codigo FROM localidad l
+           JOIN unnest(%s::text[], %s::int[]) AS x(nombre, prov)
+             ON l.nombre = x.nombre AND l.provincia_codigo = x.prov""",
+        ([n for n, _ in localidades], [p for _, p in localidades]))}
+
+    cur.executemany(
+        f"""INSERT INTO entidad ({", ".join(_FIELDS)}, localidad_codigo)
+            VALUES ({", ".join(f"%({f})s" for f in _FIELDS)}, %(loc)s)
+            ON CONFLICT (nombre, localidad_codigo, ambito) DO UPDATE SET
+            {", ".join(f"{f} = EXCLUDED.{f}" for f in _FIELDS if f not in ("nombre", "ambito"))}""",
+        [{**{f: r.get(f, "") for f in _FIELDS},
+          "loc": loc[(r["localidad"], prov[r["provincia"]])]} for r in records])
 
 
 def upsert_many(entidades: list[Entidad]) -> int:
@@ -148,6 +169,16 @@ def buscar_en_zona(min_lat: float, min_lon: float, max_lat: float, max_lon: floa
 def count() -> int:
     with get_conn() as conn:
         return conn.execute("SELECT count(*) AS n FROM entidad").fetchone()["n"]
+
+
+def contar_por_provincia() -> dict[str, int]:
+    """Nº de entidades de cada provincia: {'Barcelona': 3, 'Girona': 2, ...}."""
+    with get_conn() as conn:
+        filas = conn.execute("""SELECT p.nombre, count(*) AS n FROM entidad e
+                                JOIN localidad l ON l.codigo = e.localidad_codigo
+                                JOIN provincia p ON p.codigo = l.provincia_codigo
+                                GROUP BY p.nombre""").fetchall()
+    return {f["nombre"]: f["n"] for f in filas}
 
 
 def vaciar_almacen() -> int:

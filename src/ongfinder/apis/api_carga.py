@@ -16,7 +16,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, ConfigDict, Field
 
-from ongfinder.carga.servicio import cargar_fuentes
+from ongfinder.carga.servicio import cargar_fuentes, entidades_por_fuente
 from ongfinder.db.connection import init_db
 from ongfinder.db.repository import count, vaciar_almacen
 
@@ -95,6 +95,10 @@ class InformeCarga(BaseModel):
 
 class EstadoAlmacen(BaseModel):
     total: int = Field(description="Nº de entidades en el almacén")
+    fuentes: dict[Fuente, int] = Field(description="Nº de entidades de cada fuente (0 = no está cargada)")
+
+    model_config = ConfigDict(json_schema_extra={"examples": [
+        {"total": 18, "fuentes": {"cv": 9, "cat": 0, "canarias": 9}}]})
 
 
 class Borrado(BaseModel):
@@ -110,7 +114,9 @@ def cargar(peticion: PeticionCarga):
     """Para cada fuente: pide los datos a su wrapper, los mapea al esquema global, completa
     ámbito (IA), coordenadas y CP (bot), descarta los inválidos y guarda el resto en la BD.
 
-    **No vacía la BD antes**: si una entidad ya estaba, se actualiza (no se duplica).
+    **Cada fuente sustituye sus datos anteriores**: antes de guardarla se borran las entidades que
+    ya hubiera de esa fuente (sus provincias); las demás fuentes no se tocan. Recargar un dataset
+    no duplica entidades.
     Puede tardar varios minutos (el bot hace scraping con el navegador).
     """
     if not _cargando.acquire(blocking=False):
@@ -121,9 +127,11 @@ def cargar(peticion: PeticionCarga):
         _cargando.release()
 
 
-@app.get("/api/almacen", summary="Cuántas entidades hay en el almacén", response_model=EstadoAlmacen)
+@app.get("/api/almacen", summary="Cuántas entidades hay en el almacén y de qué fuentes",
+         response_model=EstadoAlmacen)
 def estado():
-    return {"total": count()}
+    """Total de entidades y cuántas hay de cada fuente (el formulario de carga marca las cargadas)."""
+    return {"total": count(), "fuentes": entidades_por_fuente()}
 
 
 @app.delete("/api/almacen", summary="Borra todo el almacén de datos", response_model=Borrado,

@@ -364,6 +364,11 @@ select:focus {
   cursor: pointer;
 }
 
+.ya-cargada {
+  color: var(--gris);
+  font-size: 0.85rem;
+}
+
 .opciones input {
   width: 1rem;
   height: 1rem;
